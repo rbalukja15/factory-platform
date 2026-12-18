@@ -5,9 +5,12 @@ values from config.settings.production on top, so editing them breaks a test.
 """
 
 import importlib
+import os
+import subprocess
 import sys
 
 import pytest
+from django.conf import settings
 from django.test import override_settings
 from rest_framework.test import APIClient
 
@@ -46,19 +49,30 @@ def test_other_paths_redirect_to_https(production: APIClient) -> None:
     assert response["Location"].startswith("https://")
 
 
-def test_schema_is_hidden_from_anonymous_users(production: APIClient) -> None:
+SCHEMA_REQUEST = """
+import django
+django.setup()
+from django.test import Client
+print(Client().get("/api/schema/", secure=True).status_code)
+"""
+
+
+def test_schema_is_hidden_from_anonymous_users() -> None:
     # drf-spectacular reads SERVE_PERMISSIONS once, when its views are imported, so
-    # override_settings cannot reach a request. Check the configured classes directly.
-    from django.conf import settings
-    from django.contrib.auth.models import AnonymousUser
-    from django.utils.module_loading import import_string
-    from rest_framework.test import APIRequestFactory
+    # override_settings cannot reach it. Ask a fresh process on production settings.
+    env = {
+        **os.environ,
+        "DJANGO_SETTINGS_MODULE": "config.settings.production",
+        "DJANGO_ALLOWED_HOSTS": "testserver",
+    }
+    result = subprocess.run(  # noqa: S603
+        [sys.executable, "-c", SCHEMA_REQUEST],
+        cwd=settings.BASE_DIR,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=True,
+    )
 
-    request = APIRequestFactory().get("/api/schema/")
-    request.user = AnonymousUser()
-    permissions = [
-        import_string(path)() for path in settings.SPECTACULAR_SETTINGS["SERVE_PERMISSIONS"]
-    ]
-
-    assert permissions
-    assert not all(p.has_permission(request, None) for p in permissions)
+    assert result.stdout.strip().splitlines()[-1] in ("401", "403")
