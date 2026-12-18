@@ -161,7 +161,7 @@ class LoginView(SignedOutView):
         data.is_valid(raise_exception=True)
         failures = LoginFailures(request, data.validated_data["email"])
         if failures.blocked():
-            raise Throttled(wait=LoginFailures.WINDOW, detail=str(TOO_MANY_ATTEMPTS))
+            raise Throttled(detail=str(TOO_MANY_ATTEMPTS))
         user = authenticate(
             request,
             username=data.validated_data["email"],

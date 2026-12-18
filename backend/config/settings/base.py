@@ -121,7 +121,7 @@ REST_FRAMEWORK = {
     # Failed logins per email and address are counted by core.auth.LoginFailures.
     "DEFAULT_THROTTLE_RATES": {
         # The whole factory may share one address, so this one is generous.
-        "auth_ip": "30/min",
+        "auth_ip": "60/min",
         # Password reset requests per email and address: caps the mail sent to one inbox.
         "auth_email": "5/min",
     },

@@ -104,12 +104,12 @@ class TestLogin:
                 HTTP_X_FORWARDED_FOR=forwarded_for,
             ).status_code
 
-        assert [attempt(n, "192.0.2.1") for n in range(30)] == [400] * 30
-        assert attempt(30, "192.0.2.1") == 429
+        assert [attempt(n, "192.0.2.1") for n in range(60)] == [400] * 60
+        assert attempt(60, "192.0.2.1") == 429
         # A made-up entry in front, sent by the client itself, changes nothing.
-        assert attempt(31, "10.9.9.9, 192.0.2.1") == 429
+        assert attempt(61, "10.9.9.9, 192.0.2.1") == 429
         # Another client is not held back.
-        assert attempt(32, "192.0.2.2") == 400
+        assert attempt(62, "192.0.2.2") == 400
 
 
 class TestAdminLogin:
