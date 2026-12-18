@@ -65,6 +65,23 @@ Every write that changes business data calls `core.audit.record(actor, action, o
 
 Entries never change: the model, its queryset and a PostgreSQL trigger (migration `0004`) refuse updates and deletes, and the admin shows them read-only. Because entries point at their actor with `PROTECT`, users who leave are deactivated, not deleted; delete is switched off for users and companies in the admin. Editing a company or a user in the admin (groups and permissions included) asks for a reason and writes an entry. A password reset from the emailed link writes an entry too (who and when; passwords never enter a snapshot).
 
-`GET /api/v1/audit/?object_type=core.company&object_id=<id>` returns one record's history, newest first. Who may read it depends on the kind of record: add a line for your model to `READ_CAPABILITY` in `core/audit.py` (users and companies need `manage_system`). A model that is not listed there has no readable history.
+`GET /api/v1/audit/?object_type=core.company&object_id=<id>` returns one record's history, newest first. Who may read it depends on the kind of record: add a line for your model to `READ_CAPABILITY` in `core/audit.py` (users and companies need `manage_system`). A model that is not listed there has no readable history. Like every list, it is paged (`?page=`, 50 per page). Removing personal data from the log on request: `docs/audit-erasure.md`.
 
 The app uses Django's session cookie, with CSRF on every write, login included (`/api/v1/auth/csrf/` sets the cookie). Login (the app's and the Django admin's) allows 60 attempts a minute per client address, and 5 failed attempts per email and address in 5 minutes (`core.auth.LoginFailures`), so wrong passwords sent from elsewhere can't lock a user out. Password reset is throttled per address and per email and address. Counts live in Redis, so login needs Redis up. Known limit: the factory shares one address, so someone on its network can lock a coworker out for 5 minutes by failing for their email. Forgotten passwords: "Keni harruar fjalëkalimin?" on the login page emails a link (the worker sends it; without `EMAIL_URL` it is printed in the worker's log), or an admin sets a new one in the Django admin or with `manage.py changepassword <email>`.
+
+## Employees
+
+`people.Employee`, at `/api/v1/employees/` (search, `status`, `department`; paged).
+The terminal number (`external_no`) is unique per company. Employees are never
+deleted, only marked `inactive` or `left`; every create and change is audited.
+
+First load from a CSV (never commit the file, it holds personal data):
+
+```bash
+uv run python manage.py import_employees punonjesit.csv --dry-run   # check and count
+uv run python manage.py import_employees punonjesit.csv
+```
+
+Columns and accepted formats are in `people/management/commands/import_employees.py`.
+A terminal export with `employeeNoString` and `name` works as it is. Nothing is
+saved if any row has a problem; running it again updates only what changed.

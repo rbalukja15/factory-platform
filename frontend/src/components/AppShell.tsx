@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   DarkMode as DarkModeIcon,
+  GroupsOutlined as EmployeesIcon,
   LightMode as LightModeIcon,
   Logout as LogoutIcon,
   Today as TodayIcon,
@@ -24,8 +25,9 @@ const DRAWER_COLLAPSED_KEY = 'factory:drawer-collapsed:v1';
 const LANGUAGE_NAMES: Record<Locale, string> = { sq: 'Shqip', en: 'English' };
 
 /** Sidebar destinations, in order, each with the capability it needs (none: everyone). */
-const DESTINATIONS: { href: string; labelKey: 'today'; icon: ReactNode; needs?: Capability }[] = [
+const DESTINATIONS: { href: string; labelKey: 'today' | 'employees'; icon: ReactNode; needs?: Capability }[] = [
   { href: '/', labelKey: 'today', icon: <TodayIcon /> },
+  { href: '/employees', labelKey: 'employees', icon: <EmployeesIcon />, needs: 'view_employees' },
 ];
 
 /**
@@ -44,7 +46,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
   const allowed = DESTINATIONS.filter((d) => !d.needs || can(d.needs));
   const navItems: NavItem[] = allowed.map((d) => ({ href: d.href, label: t(d.labelKey), icon: d.icon }));
-  const current = allowed.find((d) => d.href === pathname);
+  // A page under a destination (/employees/…) keeps its title.
+  const current = allowed.find((d) => d.href === pathname || (d.href !== '/' && pathname.startsWith(`${d.href}/`)));
 
   const otherLocale: Locale = locale === 'sq' ? 'en' : 'sq';
   const name = [user.first_name, user.last_name].filter(Boolean).join(' ') || user.email;

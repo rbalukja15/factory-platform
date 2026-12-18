@@ -13,7 +13,8 @@
     "darkMode": "Modaliteti i errët",
     "lightMode": "Modaliteti i ndritshëm",
     "logout": "Dil",
-    "account": "Llogaria"
+    "account": "Llogaria",
+    "employees": "Punonjësit"
   },
   "home": {
     "title": "Mirë se vini",
@@ -65,5 +66,79 @@
     "retry": "Provo përsëri",
     "loading": "Duke ngarkuar…",
     "logoutFailed": "Nuk dolët nga llogaria."
+  },
+  "employees": {
+    "title": "Punonjësit",
+    "subtitle": "{count, plural, =0 {Asnjë ende} one {# person} other {# persona}}",
+    "add": "Shto punonjës",
+    "search": "Kërko punonjës",
+    "searchPlaceholder": "Emri ose numri i terminalit",
+    "statusFilter": "Statusi",
+    "all": "Të gjithë",
+    "status": {
+      "active": "Aktiv",
+      "inactive": "Joaktiv",
+      "left": "Larguar"
+    },
+    "number": "Nr. {number}",
+    "needsReview": "Për t'u parë",
+    "noDepartment": "Pa repart",
+    "loadMore": "Shfaq më shumë",
+    "emptyTitle": "Ende pa punonjës",
+    "emptyDescription": "Shtojini një nga një, ose kërkojini administratorit të importojë listën nga terminali.",
+    "noMatchesTitle": "Askush nuk përputhet",
+    "noMatchesDescription": "Provoni një emër ose numër tjetër, ose një status tjetër.",
+    "notFound": "Ky punonjës nuk ekziston ose i përket një kompanie tjetër.",
+    "back": "Punonjësit",
+    "details": "Të dhënat",
+    "edit": "Ndrysho",
+    "history": "Historiku",
+    "noHistory": "Ende pa ndryshime të regjistruara.",
+    "yes": "Po",
+    "no": "Jo",
+    "fields": {
+      "external_no": "Numri në terminal",
+      "first_name": "Emri",
+      "last_name": "Mbiemri",
+      "status": "Statusi",
+      "hire_date": "Data e punësimit",
+      "leave_date": "Data e largimit",
+      "department": "Reparti",
+      "is_shift_worker": "Punon me turne",
+      "needs_review": "Për t'u parë",
+      "company": "Kompania"
+    },
+    "help": {
+      "external_no": "Numri i punonjësit në terminalin e prezencës.",
+      "department": "Zgjidhni një ekzistues ose shkruani një të ri.",
+      "leave_date": "E detyrueshme kur personi është larguar.",
+      "is_shift_worker": "Fikeni për stafin e zyrës me orar fiks."
+    },
+    "reason": "Arsyeja e ndryshimit",
+    "reasonHelp": "Ruhet në historik bashkë me ndryshimin.",
+    "newTitle": "Punonjës i ri",
+    "editTitle": "Ndrysho {name}",
+    "save": "Ruaj",
+    "saving": "Duke ruajtur…",
+    "cancel": "Anulo",
+    "nothingChanged": "Nuk ka ndryshuar asgjë.",
+    "errors": {
+      "required": "E detyrueshme.",
+      "numberTaken": "Një punonjës tjetër e ka këtë numër terminali.",
+      "leaveBeforeHire": "Data e largimit është para datës së punësimit.",
+      "leftNeedsDate": "Kush është larguar duhet të ketë datë largimi.",
+      "reasonRequired": "Shkruani pse po e ndryshoni këtë të dhënë.",
+      "forbidden": "Nuk keni të drejtë të ndryshoni punonjësit.",
+      "save": "Nuk u ruajt. Kontrolloni fushat me të kuqe.",
+      "offline": "Serveri nuk përgjigjet. Kontrolloni lidhjen dhe provoni përsëri."
+    },
+    "action": {
+      "create": "U shtua",
+      "update": "U ndryshua",
+      "correct": "U korrigjua"
+    },
+    "empty": "bosh",
+    "retry": "Provo përsëri",
+    "loading": "Duke ngarkuar…"
   }
 }

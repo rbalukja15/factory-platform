@@ -4,7 +4,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q, Value
 from django.db.models.functions import Concat
 from drf_spectacular.utils import OpenApiParameter, extend_schema
-from rest_framework import mixins, serializers, viewsets
+from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
@@ -114,7 +114,7 @@ class EmployeeViewSet(
                 reason=reason,
             )
 
-    @extend_schema(responses={200: serializers.ListField(child=serializers.CharField())})
+    @extend_schema(responses={200: {"type": "array", "items": {"type": "string"}}})
     @action(detail=False, pagination_class=None)
     def departments(self, request):
         """Departments in use, for the form's suggestions."""

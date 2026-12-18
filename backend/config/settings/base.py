@@ -161,6 +161,9 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     # Company.locale and User.language share one choice set: one enum in the schema.
     "ENUM_NAME_OVERRIDES": {"LanguageEnum": "config.settings.base.LANGUAGES"},
+    # Separate request and response types, so the app is not asked to send read-only
+    # fields (id, full_name) and does not expect write-only ones (reason) back.
+    "COMPONENT_SPLIT_REQUEST": True,
 }
 
 # Celery: Redis as broker. Results are not needed yet.
