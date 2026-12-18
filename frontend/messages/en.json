@@ -63,6 +63,7 @@
     "requestNewLink": "Ask for a new link",
     "genericError": "Something went wrong. Try again.",
     "retry": "Try again",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "logoutFailed": "You are still signed in."
   }
 }

@@ -63,6 +63,7 @@
     "requestNewLink": "Kërko lidhje të re",
     "genericError": "Diçka nuk shkoi. Provoni përsëri.",
     "retry": "Provo përsëri",
-    "loading": "Duke ngarkuar…"
+    "loading": "Duke ngarkuar…",
+    "logoutFailed": "Nuk dolët nga llogaria."
   }
 }

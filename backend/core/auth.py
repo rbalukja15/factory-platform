@@ -86,6 +86,11 @@ class LoginFailures:
     by sending wrong passwords for their email: the lock holds only where the
     failures came from. Guessing across many emails is held back by
     AuthIPThrottle instead.
+
+    shortcut: the factory shares one address, so someone on its network can
+    still lock a coworker out for WINDOW by failing for their email. Accepted
+    for now (minutes, no data); a per-email ceiling would close it.
+    Needs Redis (CACHES): with Redis down, login answers 500.
     """
 
     LIMIT = 5
@@ -201,8 +206,9 @@ class MeView(APIView):
 class PasswordResetView(SignedOutView):
     """Emails a reset link if an active account has this address.
 
-    Always 204, and the email goes out from the worker, so the answer and its
-    timing don't tell whether the address has an account.
+    Always 204, and the email goes out from the worker, so the answer is the
+    same whether the address has an account; the timing differs only by one
+    queue write.
     """
 
     throttle_classes = (AuthIPThrottle, AuthEmailThrottle)

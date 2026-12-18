@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
@@ -12,6 +12,7 @@ import {
   Today as TodayIcon,
   Translate as LanguageIcon,
 } from '@mui/icons-material';
+import { Snackbar } from '@mui/material';
 import { AppShell as KitAppShell, useThemeMode, type NavItem } from '@rbalukja15/ui-components';
 import Brand from '@/components/Brand';
 import type { Locale } from '@/i18n/config';
@@ -35,6 +36,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const locale = useLocale();
   const t = useTranslations('nav');
+  const tAuth = useTranslations('auth');
+  const [logoutFailed, setLogoutFailed] = useState(false);
   const { mode, toggle: toggleMode } = useThemeMode();
   const { user, can, setLanguage, logout } = useSession();
   const [, startTransition] = useTransition();
@@ -65,7 +68,10 @@ export default function AppShell({ children }: { children: ReactNode }) {
       // Who is signed in, on the button that ends it: shift leaders share phones.
       label: `${t('logout')} (${name})`,
       icon: <LogoutIcon />,
-      onClick: () => startTransition(logout),
+      onClick: () =>
+        startTransition(async () => {
+          setLogoutFailed(!(await logout()));
+        }),
     },
   ];
 
@@ -87,6 +93,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
       }}
     >
       {children}
+      <Snackbar
+        open={logoutFailed}
+        onClose={() => setLogoutFailed(false)}
+        autoHideDuration={8000}
+        message={`${tAuth('logoutFailed')} ${tAuth('offline')}`}
+      />
     </KitAppShell>
   );
 }

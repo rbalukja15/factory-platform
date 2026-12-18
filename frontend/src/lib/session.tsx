@@ -19,7 +19,8 @@ interface Session {
   user: Me;
   can: (capability: Capability) => boolean;
   setLanguage: (language: Language) => Promise<void>;
-  logout: () => Promise<void>;
+  /** False when the server didn't confirm it: the session may still be valid. */
+  logout: () => Promise<boolean>;
 }
 
 const SessionContext = createContext<Session | null>(null);
@@ -88,10 +89,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
-    await api.POST('/api/v1/auth/logout/').catch(() => undefined);
+    const result = await api.POST('/api/v1/auth/logout/').catch(() => undefined);
+    // On a shared phone, "signed out" must be true: stay here unless Django confirmed it.
+    if (!result?.response.ok) return false;
     // Leaving the (app) pages unmounts this provider and everything it held.
     router.replace('/login');
     router.refresh();
+    return true;
   }, [router]);
 
   if (state.status === 'offline') {
