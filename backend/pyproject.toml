@@ -16,6 +16,9 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "django-stubs[compatible-mypy]>=6.1.3",
+    "djangorestframework-stubs>=3.18.2",
+    "mypy>=2.4.1",
     "pytest>=8.3",
     "pytest-django>=4.11",
     "ruff>=0.12",
@@ -40,3 +43,16 @@ ignore = []
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101", "S105", "S106"]
+
+# Lenient for now (spec: "mypy, lenient at first"): untyped functions are not
+# checked and libraries without stubs are skipped. Tighten per app as code lands.
+[tool.mypy]
+python_version = "3.13"
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+ignore_missing_imports = true
+warn_unused_ignores = true
+check_untyped_defs = false
+exclude = ["/migrations/"]
+
+[tool.django-stubs]
+django_settings_module = "config.settings.test"

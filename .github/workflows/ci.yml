@@ -1,0 +1,146 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  # A newer push to the same PR cancels the run still going. Runs on main are
+  # never cancelled, so every merged commit gets a full result.
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# No path filters: the job names below are required checks on main, and a
+# required check that is skipped by a filter never reports, which blocks the PR.
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      # Same image as infra/docker-compose.yml; bump both together. There is
+      # no SQLite fallback.
+      postgres:
+        image: postgres:16.16
+        env:
+          POSTGRES_USER: factory
+          POSTGRES_PASSWORD: factory
+          POSTGRES_DB: factory
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U factory -d factory"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DJANGO_SECRET_KEY: ci-only-not-a-secret
+      DATABASE_URL: postgres://factory:factory@localhost:5432/factory
+      # Celery runs eagerly in tests, so nothing listens here.
+      REDIS_URL: redis://localhost:6379/0
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          # Same uv as backend/Dockerfile and uv.lock; bump together.
+          version: "0.11.32"
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: uv sync --frozen
+      - name: Lint
+        run: uv run ruff check --output-format=github .
+      - name: Format
+        run: uv run ruff format --check .
+      - name: Type check
+        run: uv run mypy .
+      - name: Migrations are committed
+        run: uv run python manage.py makemigrations --check --dry-run
+      # The frontend's API client is typed from frontend/openapi.yaml; the
+      # frontend job checks the generated types against that file.
+      - name: OpenAPI schema is up to date
+        run: |
+          uv run python manage.py spectacular --file ../frontend/openapi.yaml
+          git diff --exit-code -- ../frontend/openapi.yaml || {
+            echo "::error file=frontend/openapi.yaml::Out of date. Run: cd backend && uv run python manage.py spectacular --file ../frontend/openapi.yaml"
+            exit 1
+          }
+      - name: Tests
+        run: uv run pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          # Same Node as frontend/Dockerfile.
+          node-version: "22.24.0"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
+      - name: Type check
+        run: npm run typecheck
+      - name: API types match openapi.yaml
+        run: |
+          npm run api:types
+          git diff --exit-code -- src/lib/api/schema.d.ts || {
+            echo "::error file=frontend/src/lib/api/schema.d.ts::Out of date. Run: cd frontend && npm run api:types"
+            exit 1
+          }
+      - name: Tests
+        run: npm test
+      # Downloads Mona Sans from Google Fonts (next/font self-hosts it), so a
+      # Google Fonts outage fails this step; re-run it.
+      - name: Build
+        run: npm run build
+
+  infra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Compose files (local)
+        run: docker compose config -q
+      # Dummy values: the prod file refuses to render without them.
+      - name: Compose files (production)
+        env:
+          DOMAIN: app.example.com
+          DJANGO_SECRET_KEY: ci-only-not-a-secret
+          POSTGRES_PASSWORD: ci-only-not-a-secret
+        run: docker compose -f docker-compose.yml -f docker-compose.prod.yml config -q
+      # Validates with the Caddy image the stack runs, read from the compose
+      # file so the two can't drift, once with the local values from
+      # docker-compose.override.yml and once with production-shaped ones.
+      - name: Caddyfile
+        run: |
+          image=$(docker compose config --format json | jq -r '.services.caddy.image')
+          validate() {
+            docker run --rm -e SITE_ADDRESS="$1" -e HEALTH_ALLOWED_IPS="$2" \
+              -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" "$image" \
+              caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile
+          }
+          validate ":80" "private_ranges"
+          validate "app.example.com" ""
