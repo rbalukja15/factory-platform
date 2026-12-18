@@ -22,7 +22,7 @@ const DRAWER_COLLAPSED_KEY = 'factory:drawer-collapsed:v1';
 /** Language names are written in their own language, whatever the UI's. */
 const LANGUAGE_NAMES: Record<Locale, string> = { sq: 'Shqip', en: 'English' };
 
-/** Destinations in order. The first ones also fill the phone's bottom bar. */
+/** Sidebar destinations, in order. */
 const DESTINATIONS = [{ href: '/', labelKey: 'today', icon: <TodayIcon /> }] as const;
 
 function Layout({ children }: { children: ReactNode }) {
@@ -58,8 +58,6 @@ function Layout({ children }: { children: ReactNode }) {
     <KitAppShell
       navItems={navItems}
       footerItems={footerItems}
-      // A bottom bar earns its space once there are a few destinations.
-      bottomNavItems={navItems.length > 1 ? navItems.slice(0, 5) : undefined}
       currentPath={pathname}
       LinkComponent={Link}
       brand={<Brand />}
@@ -68,7 +66,6 @@ function Layout({ children }: { children: ReactNode }) {
       storageKey={DRAWER_COLLAPSED_KEY}
       labels={{
         navigation: t('mainNavigation'),
-        bottomNavigation: t('quickNavigation'),
         openNavigation: t('openNavigation'),
         collapseSidebar: t('collapseSidebar'),
         expandSidebar: t('expandSidebar'),
