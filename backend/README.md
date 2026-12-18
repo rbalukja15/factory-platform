@@ -1,0 +1,47 @@
+# Backend
+
+Django 5.2 LTS + Django REST Framework, PostgreSQL 16, Celery with Redis. Python 3.13, dependencies managed with [uv](https://docs.astral.sh/uv/).
+
+## Run with Docker
+
+```sh
+cd backend
+GIT_SHA=$(git rev-parse --short HEAD) docker compose up --build
+```
+
+- http://localhost:8000/api/health returns `{"status": "ok", "sha": "...", "database": "ok"}` (503 if the database is down)
+- http://localhost:8000/api/schema/ is the OpenAPI schema, http://localhost:8000/api/docs/ the Swagger UI
+- http://localhost:8000/admin/ (create a user with `docker compose exec api python manage.py createsuperuser`)
+
+Services: `api` (runserver, runs migrations on start), `worker` and `beat` (Celery), `db`, `redis`. Set `POSTGRES_PORT` if 5432 is taken on your machine. The full stack with Caddy and the web app comes with `infra/` (M0-3).
+
+## Run without Docker
+
+Needs PostgreSQL and Redis running locally.
+
+```sh
+cd backend
+cp .env.example .env        # then set DJANGO_SECRET_KEY and DATABASE_URL
+uv sync
+uv run python manage.py migrate
+uv run python manage.py runserver
+uv run celery -A config worker -l info   # in another terminal
+```
+
+## Tests and lint
+
+```sh
+uv run pytest               # uses DATABASE_URL; creates and drops test_<name> on PostgreSQL
+uv run ruff check .
+uv run ruff format .
+```
+
+In Docker: `docker compose exec api pytest`.
+
+## Settings
+
+The settings module comes from the real environment (`DJANGO_SETTINGS_MODULE`), not from `.env`, which is read too late to choose it. Without it, `manage.py` uses `local`; `wsgi.py`, `asgi.py` and Celery use `production`.
+
+`config/settings/`: `base` (shared), `local` (DEBUG on), `test`, `production` (HTTPS behind Caddy, secure cookies, HSTS, schema only for staff). Everything secret or per-environment comes from environment variables, documented in `.env.example`. There are no defaults for secrets, so a missing variable fails loudly at start. In production, `DJANGO_ALLOWED_HOSTS` is needed by api, worker and beat, and must include the internal service name (`api`) or in-network health checks get a 400.
+
+Timestamps are stored in UTC (`TIME_ZONE = "UTC"`); day boundaries use the company's time zone (Europe/Tirane), per `docs/spec.md`.
