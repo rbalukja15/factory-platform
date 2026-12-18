@@ -14,8 +14,10 @@ from core import audit
 from core.permissions import Capability, can
 from core.scoping import CompanyScopedMixin
 
-from .models import Employee, EmployeeStatus
+from .models import Employee, EmployeeStatus, check_status_dates
 from .serializers import DEFAULT_CREATE_REASON, NUMBER_TAKEN, EmployeeSerializer
+
+STATUS_FIELDS = ("status", "hire_date", "leave_date")
 
 
 @contextmanager
@@ -98,17 +100,27 @@ class EmployeeViewSet(
 
     @transaction.atomic
     def perform_update(self, serializer) -> None:
-        reason = serializer.validated_data.pop("reason")
-        # Read under a row lock, so two edits at once cannot record the same "before".
-        before = audit.snapshot(Employee.objects.select_for_update().get(pk=serializer.instance.pk))
+        data = serializer.validated_data
+        reason = data.pop("reason")
+        # The record under a row lock: another edit may have landed since validate()
+        # read it. The rules are checked again on this row, the change is applied to
+        # it (so the other edit's fields are kept), and "before" is what was replaced.
+        locked = Employee.objects.select_for_update().get(pk=serializer.instance.pk)
+        errors = check_status_dates(
+            *(data[name] if name in data else getattr(locked, name) for name in STATUS_FIELDS)
+        )
+        if errors:
+            raise ValidationError({field: str(message) for field, message in errors.items()})
+        before = audit.snapshot(locked)
+        serializer.instance = locked
         with _number_taken_is_a_400():
             super().perform_update(serializer)
-        after = audit.snapshot(serializer.instance)
+        after = audit.snapshot(locked)
         if before != after:
             audit.record(
                 self.request.user,
                 audit.AuditAction.UPDATE,
-                serializer.instance,
+                locked,
                 before,
                 after,
                 reason=reason,

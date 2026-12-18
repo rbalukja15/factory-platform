@@ -130,7 +130,8 @@
       "reasonRequired": "Shkruani pse po e ndryshoni këtë të dhënë.",
       "forbidden": "Nuk keni të drejtë të ndryshoni punonjësit.",
       "save": "Nuk u ruajt. Kontrolloni fushat me të kuqe.",
-      "offline": "Serveri nuk përgjigjet. Kontrolloni lidhjen dhe provoni përsëri."
+      "offline": "Serveri nuk përgjigjet. Kontrolloni lidhjen dhe provoni përsëri.",
+      "onlyLeftHasDate": "Vetëm kush është larguar ka datë largimi."
     },
     "action": {
       "create": "U shtua",

@@ -130,7 +130,8 @@
       "reasonRequired": "Say why you are changing this record.",
       "forbidden": "You may not change employees.",
       "save": "Not saved. Check the fields marked in red.",
-      "offline": "The server is not responding. Check the connection and try again."
+      "offline": "The server is not responding. Check the connection and try again.",
+      "onlyLeftHasDate": "Only someone who has left has a leave date."
     },
     "action": {
       "create": "Added",

@@ -69,6 +69,19 @@ class TestModel:
             employee.full_clean()
         assert set(excinfo.value.message_dict) == {"leave_date"}
 
+    def test_only_someone_who_left_has_a_leave_date(self, company_a):
+        for status in (EmployeeStatus.ACTIVE, EmployeeStatus.INACTIVE):
+            employee = Employee(
+                company=company_a,
+                external_no="1",
+                first_name="A",
+                status=status,
+                leave_date=datetime.date(2026, 1, 1),
+            )
+            with pytest.raises(ValidationError) as excinfo:
+                employee.full_clean()
+            assert set(excinfo.value.message_dict) == {"leave_date"}, status
+
     def test_str_names_the_person_and_number(self, make_employee):
         assert str(make_employee("12", "Ana", "")) == "Ana (12)"
 
@@ -269,6 +282,41 @@ class TestUpdate:
         )
         assert response.status_code == 400
         assert set(response.json()) == {"leave_date"}
+
+    def test_back_to_active_needs_the_leave_date_cleared(self, office, make_employee):
+        employee = make_employee(status=EmployeeStatus.LEFT, leave_date=datetime.date(2026, 1, 1))
+        kept = office.patch(detail(employee), {"status": "active", "reason": "r"}, format="json")
+        assert kept.status_code == 400
+        assert set(kept.json()) == {"leave_date"}
+        cleared = office.patch(
+            detail(employee),
+            {"status": "active", "leave_date": None, "reason": "Rehired"},
+            format="json",
+        )
+        assert cleared.status_code == 200
+
+    def test_the_rules_are_checked_against_the_locked_row(self, office, make_employee, monkeypatch):
+        # Another edit lands between this request reading the record and saving it:
+        # the rules must see that edit, not the record as it was first read.
+        from people import views
+
+        employee = make_employee()
+        real = views.EmployeeViewSet.get_object
+
+        def get_object_after_a_concurrent_edit(viewset):
+            stale = real(viewset)
+            Employee.objects.filter(pk=employee.pk).update(
+                status=EmployeeStatus.LEFT, leave_date=datetime.date(2026, 12, 1)
+            )
+            return stale
+
+        monkeypatch.setattr(views.EmployeeViewSet, "get_object", get_object_after_a_concurrent_edit)
+        response = office.patch(
+            detail(employee), {"leave_date": None, "reason": "r"}, format="json"
+        )
+        assert response.status_code == 400
+        employee.refresh_from_db()
+        assert employee.leave_date == datetime.date(2026, 12, 1)
 
     def test_saving_without_a_change_writes_no_entry(self, office, make_employee):
         employee = make_employee()

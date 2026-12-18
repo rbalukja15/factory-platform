@@ -13,7 +13,8 @@ Columns (header row; case, spaces and underscores ignored):
     is_shift_worker  po/jo, yes/no, true/false, 1/0
 
 A row whose number exists already updates that employee: only the cells that
-are filled in and different change, and each change is audited. Nothing is
+are filled in and different change, and each change is audited. A blank cell
+never clears a value: to clear one, edit the employee in the app. Nothing is
 saved if any row has a problem. The file holds personal data: keep it out of
 the repository.
 """
@@ -184,23 +185,31 @@ class Command(BaseCommand):
 
     def _read(self, path: str) -> list[tuple[int, dict[str, str]]]:
         try:
-            # utf-8-sig drops the byte-order mark Excel writes.
-            text = Path(path).read_text(encoding="utf-8-sig")
-        except (OSError, UnicodeDecodeError) as exc:
+            # utf-8-sig drops the byte-order mark Excel writes; newline="" lets the
+            # csv module handle line breaks inside quoted cells.
+            with Path(path).open(encoding="utf-8-sig", newline="") as file:
+                try:
+                    dialect = csv.Sniffer().sniff(file.readline(), delimiters=",;\t")
+                except csv.Error:
+                    dialect = csv.excel
+                file.seek(0)
+                reader = csv.reader(file, dialect)
+                header = next(reader, [])
+                columns = [_column(h) for h in header]
+                if "external_no" not in columns:
+                    raise CommandError(
+                        "The file needs an external_no column (the terminal number)."
+                    )
+                if "name" not in columns and "first_name" not in columns:
+                    raise CommandError("The file needs a name column, or first_name and last_name.")
+                # line_num is the file line the row ends on, as a spreadsheet shows it.
+                return [
+                    (
+                        reader.line_num,
+                        {c: cell for c, cell in zip(columns, cells, strict=False) if c},
+                    )
+                    for cells in reader
+                    if any(cell.strip() for cell in cells)
+                ]
+        except (OSError, UnicodeDecodeError, csv.Error) as exc:
             raise CommandError(f"Cannot read {path}: {exc}") from exc
-        try:
-            dialect = csv.Sniffer().sniff(text.split("\n", 1)[0], delimiters=",;\t")
-        except csv.Error:
-            dialect = csv.excel
-        reader = csv.reader(text.splitlines(), dialect)
-        header = next(reader, [])
-        columns = [_column(h) for h in header]
-        if "external_no" not in columns:
-            raise CommandError("The file needs an external_no column (the terminal number).")
-        if "name" not in columns and "first_name" not in columns:
-            raise CommandError("The file needs a name column, or first_name and last_name.")
-        return [
-            (line, {c: cell for c, cell in zip(columns, cells, strict=False) if c})
-            for line, cells in enumerate(reader, start=2)
-            if any(cell.strip() for cell in cells)
-        ]

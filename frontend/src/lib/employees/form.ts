@@ -22,7 +22,7 @@ export interface EmployeeForm {
   reason: string;
 }
 
-export type FormErrorKey = 'required' | 'leftNeedsDate' | 'leaveBeforeHire' | 'reasonRequired';
+export type FormErrorKey = 'required' | 'leftNeedsDate' | 'onlyLeftHasDate' | 'leaveBeforeHire' | 'reasonRequired';
 export type FormErrors = Partial<Record<keyof EmployeeForm, FormErrorKey>>;
 
 export function emptyForm(): EmployeeForm {
@@ -61,6 +61,7 @@ export function checkForm(form: EmployeeForm, { editing = false } = {}): FormErr
   // ISO dates compare correctly as strings.
   if (form.hire_date && form.leave_date && form.leave_date < form.hire_date) errors.leave_date = 'leaveBeforeHire';
   if (form.status === 'left' && !form.leave_date) errors.leave_date = 'leftNeedsDate';
+  if (form.status !== 'left' && form.leave_date) errors.leave_date = 'onlyLeftHasDate';
   if (editing && !form.reason.trim()) errors.reason = 'reasonRequired';
   return errors;
 }

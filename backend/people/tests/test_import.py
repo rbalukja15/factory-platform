@@ -136,3 +136,11 @@ def test_other_companies_are_not_touched(csv_file, company_a, company_b):
     assert Employee.objects.get(company=company_b).first_name == "Theirs"
     assert Employee.objects.get(company=company_a).first_name == "Ours"
     assert Company.objects.count() == 2
+
+
+def test_a_line_break_inside_a_quoted_cell_stays_in_the_cell(csv_file, company_a):
+    run(csv_file('external_no,first_name,department\n1,Arben,"Prodhim\x0bTurni A"\n2,Besa,Zyra\n'))
+    assert dict(Employee.objects.values_list("external_no", "department")) == {
+        "1": "Prodhim\x0bTurni A",
+        "2": "Zyra",
+    }

@@ -168,7 +168,12 @@ export default function EmployeeForm({ employee }: { employee?: Employee }) {
             {...field('status')}
             select
             value={form.status}
-            onChange={(e) => set('status', e.target.value as Form['status'])}
+            onChange={(e) => {
+              const status = e.target.value as Form['status'];
+              set('status', status);
+              // Only someone who left has a leave date: back to work clears it.
+              if (status !== 'left') set('leave_date', '');
+            }}
           >
             {STATUSES.map((status) => (
               <MenuItem key={status} value={status}>
@@ -176,6 +181,7 @@ export default function EmployeeForm({ employee }: { employee?: Employee }) {
               </MenuItem>
             ))}
           </TextField>
+          {form.status === 'left' && (
           <TextField
             {...field('leave_date')}
             type="date"
@@ -183,7 +189,9 @@ export default function EmployeeForm({ employee }: { employee?: Employee }) {
             onChange={(e) => set('leave_date', e.target.value)}
             helperText={message('leave_date') ?? t('help.leave_date')}
             slotProps={{ inputLabel: { shrink: true } }}
+            required
           />
+          )}
           <div>
             <FormControlLabel
               control={

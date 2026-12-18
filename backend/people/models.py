@@ -23,6 +23,9 @@ def check_status_dates(status, hire_date, leave_date) -> dict[str, StrOrPromise]
         errors["leave_date"] = _("The leave date is before the hire date.")
     if status == EmployeeStatus.LEFT and not leave_date:
         errors["leave_date"] = _("Someone who has left needs a leave date.")
+    if status != EmployeeStatus.LEFT and leave_date:
+        # Back to work (a rehire, or a mistake): the old leave date goes.
+        errors["leave_date"] = _("Only someone who has left has a leave date.")
     return errors
 
 

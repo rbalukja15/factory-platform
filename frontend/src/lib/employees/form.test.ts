@@ -26,10 +26,16 @@ describe('checkForm', () => {
   it('checks the leave date like the server', () => {
     const base = { ...emptyForm(), external_no: '1', first_name: 'A' };
     expect(checkForm({ ...base, status: 'left' })).toEqual({ leave_date: 'leftNeedsDate' });
-    expect(checkForm({ ...base, hire_date: '2026-05-01', leave_date: '2026-04-01' })).toEqual({
+    expect(checkForm({ ...base, status: 'left', hire_date: '2026-05-01', leave_date: '2026-04-01' })).toEqual({
       leave_date: 'leaveBeforeHire',
     });
     expect(checkForm({ ...base, status: 'left', hire_date: '2026-05-01', leave_date: '2026-05-01' })).toEqual({});
+  });
+
+  it('allows a leave date only for someone who left', () => {
+    const base = { ...emptyForm(), external_no: '1', first_name: 'A', leave_date: '2026-01-01' };
+    expect(checkForm({ ...base, status: 'active' })).toEqual({ leave_date: 'onlyLeftHasDate' });
+    expect(checkForm({ ...base, status: 'inactive' })).toEqual({ leave_date: 'onlyLeftHasDate' });
   });
 
   it('needs a reason only when editing', () => {
