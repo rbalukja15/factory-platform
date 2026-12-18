@@ -1,0 +1,29 @@
+{
+  "app": {
+    "name": "Fabrika",
+    "tagline": "Riciklim plastike",
+    "description": "Prezenca, turnet dhe pagat e fabrikës."
+  },
+  "nav": {
+    "today": "Sot",
+    "mainNavigation": "Navigimi kryesor",
+    "quickNavigation": "Navigim i shpejtë",
+    "openNavigation": "Hap navigimin",
+    "collapseSidebar": "Mbyll anësoren",
+    "expandSidebar": "Hap anësoren",
+    "darkMode": "Modaliteti i errët",
+    "lightMode": "Modaliteti i ndritshëm"
+  },
+  "home": {
+    "title": "Mirë se vini",
+    "subtitle": "Këtu do të shihni kush është në punë, turnet dhe problemet për t'u zgjidhur.",
+    "system": "Sistemi",
+    "server": "Serveri",
+    "checking": "Duke kontrolluar…",
+    "online": "Në linjë",
+    "offline": "Jashtë linje",
+    "version": "Versioni",
+    "emptyTitle": "Ende pa të dhëna prezence",
+    "emptyDescription": "Hyrjet dhe daljet do të shfaqen këtu sapo terminali të lidhet me aplikacionin."
+  }
+}

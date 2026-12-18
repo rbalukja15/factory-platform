@@ -1,0 +1,36 @@
+openapi: 3.0.3
+info:
+  title: Factory platform API
+  version: 0.1.0
+paths:
+  /api/health:
+    get:
+      operationId: health_retrieve
+      description: 'Liveness for Caddy, the uptime check and deploys: reports the
+        running commit.'
+      tags:
+      - health
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+          description: ''
+components:
+  schemas:
+    Health:
+      type: object
+      properties:
+        status:
+          type: string
+        sha:
+          type: string
+        database:
+          type: string
+      required:
+      - database
+      - sha
+      - status

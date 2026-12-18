@@ -1,0 +1,29 @@
+{
+  "app": {
+    "name": "Factory",
+    "tagline": "Plastics recycling",
+    "description": "Attendance, shifts and pay for the factory."
+  },
+  "nav": {
+    "today": "Today",
+    "mainNavigation": "Main navigation",
+    "quickNavigation": "Quick navigation",
+    "openNavigation": "Open navigation",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar",
+    "darkMode": "Dark mode",
+    "lightMode": "Light mode"
+  },
+  "home": {
+    "title": "Welcome",
+    "subtitle": "This is where you will see who is at work, the shifts and the problems to fix.",
+    "system": "System",
+    "server": "Server",
+    "checking": "Checking…",
+    "online": "Online",
+    "offline": "Offline",
+    "version": "Version",
+    "emptyTitle": "No attendance data yet",
+    "emptyDescription": "Clock-ins and clock-outs will show here once the terminal is connected to the app."
+  }
+}
