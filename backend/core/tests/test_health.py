@@ -21,7 +21,7 @@ def test_health_reports_ok_and_sha(client: APIClient) -> None:
 
 
 @pytest.mark.django_db
-def test_health_reports_database_failure(client: APIClient, monkeypatch) -> None:
+def test_health_reports_database_failure(client: APIClient, monkeypatch, caplog) -> None:
     def broken_cursor(*args, **kwargs):
         raise RuntimeError("database down")
 
@@ -31,6 +31,7 @@ def test_health_reports_database_failure(client: APIClient, monkeypatch) -> None
 
     assert response.status_code == 503
     assert response.json()["status"] == "error"
+    assert "database down" in caplog.text
 
 
 @pytest.mark.django_db

@@ -18,14 +18,13 @@ ARG UV_GROUPS="--no-dev"
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen ${UV_GROUPS}
 
-COPY . .
-
 RUN useradd --system --uid 1000 --home /app app \
-    && DJANGO_SECRET_KEY=collectstatic DATABASE_URL=postgres://x@localhost/x REDIS_URL=redis://localhost \
-       DJANGO_ALLOWED_HOSTS=localhost python manage.py collectstatic --noinput \
-       --settings=config.settings.production \
-    && chown -R app:app /app
+    && install -d -o app -g app /app/staticfiles
+COPY --chown=app:app . .
 USER app
+
+RUN DJANGO_SECRET_KEY=collectstatic DATABASE_URL=postgres://x@localhost/x REDIS_URL=redis://localhost \
+    DJANGO_ALLOWED_HOSTS=localhost python manage.py collectstatic --noinput
 
 # Commit being built; /api/health reports it.
 ARG GIT_SHA=unknown

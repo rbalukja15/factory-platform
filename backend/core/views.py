@@ -1,3 +1,5 @@
+import logging
+
 from django.conf import settings
 from django.db import connection
 from drf_spectacular.utils import extend_schema, inline_serializer
@@ -7,6 +9,8 @@ from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+logger = logging.getLogger(__name__)
+
 
 def _database_ok() -> bool:
     try:
@@ -14,6 +18,7 @@ def _database_ok() -> bool:
             cursor.execute("SELECT 1")
             cursor.fetchone()
     except Exception:
+        logger.exception("health: database check failed")
         return False
     return True
 

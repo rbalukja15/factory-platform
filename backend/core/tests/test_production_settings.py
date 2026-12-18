@@ -1,0 +1,64 @@
+"""Production-only settings, checked through real requests.
+
+The rest of the suite runs on config.settings.test; this file applies the security
+values from config.settings.production on top, so editing them breaks a test.
+"""
+
+import importlib
+import sys
+
+import pytest
+from django.test import override_settings
+from rest_framework.test import APIClient
+
+PRODUCTION_KEYS = [
+    "DEBUG",
+    "SECURE_PROXY_SSL_HEADER",
+    "SECURE_SSL_REDIRECT",
+    "SECURE_REDIRECT_EXEMPT",
+    "SECURE_HSTS_SECONDS",
+    "SESSION_COOKIE_SECURE",
+    "CSRF_COOKIE_SECURE",
+    "SPECTACULAR_SETTINGS",
+]
+
+
+@pytest.fixture
+def production(monkeypatch):
+    monkeypatch.setenv("DJANGO_ALLOWED_HOSTS", "testserver")
+    monkeypatch.delenv("DJANGO_SECURE_SSL_REDIRECT", raising=False)
+    sys.modules.pop("config.settings.production", None)
+    module = importlib.import_module("config.settings.production")
+    values = {key: getattr(module, key) for key in PRODUCTION_KEYS}
+    with override_settings(**values):
+        yield APIClient()
+
+
+@pytest.mark.django_db
+def test_health_answers_plain_http(production: APIClient) -> None:
+    assert production.get("/api/health").status_code == 200
+
+
+def test_other_paths_redirect_to_https(production: APIClient) -> None:
+    response = production.get("/admin/")
+
+    assert response.status_code == 301
+    assert response["Location"].startswith("https://")
+
+
+def test_schema_is_hidden_from_anonymous_users(production: APIClient) -> None:
+    # drf-spectacular reads SERVE_PERMISSIONS once, when its views are imported, so
+    # override_settings cannot reach a request. Check the configured classes directly.
+    from django.conf import settings
+    from django.contrib.auth.models import AnonymousUser
+    from django.utils.module_loading import import_string
+    from rest_framework.test import APIRequestFactory
+
+    request = APIRequestFactory().get("/api/schema/")
+    request.user = AnonymousUser()
+    permissions = [
+        import_string(path)() for path in settings.SPECTACULAR_SETTINGS["SERVE_PERMISSIONS"]
+    ]
+
+    assert permissions
+    assert not all(p.has_permission(request, None) for p in permissions)
