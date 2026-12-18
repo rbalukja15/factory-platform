@@ -77,8 +77,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const setLanguage = useCallback(
     async (language: Language) => {
-      const { data } = await api.PATCH('/api/v1/auth/me/', { body: { language } });
-      if (data) setState({ status: 'ready', user: data });
+      const { data } = await api.PATCH('/api/v1/auth/me/', { body: { language } }).catch(() => ({ data: undefined }));
+      // Not saved (offline, session gone): stay as is rather than switch until the next load.
+      if (!data) return;
+      setState({ status: 'ready', user: data });
       await setLocale(language);
       router.refresh();
     },

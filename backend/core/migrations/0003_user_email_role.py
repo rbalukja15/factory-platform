@@ -18,6 +18,8 @@ def emails_from_usernames(apps, schema_editor):
         email = (user.email or "").strip().lower()
         if not email or email in taken:
             email = f"{user.username.lower()}@users.invalid"
+        if email in taken:  # "Bob" and "bob" are two users
+            email = f"{user.username.lower()}-{user.pk}@users.invalid"
         taken.add(email)
         user.email = email
         if user.is_superuser:

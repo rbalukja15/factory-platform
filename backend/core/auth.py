@@ -5,10 +5,16 @@ The app first calls `auth/csrf` for the `csrftoken` cookie and sends it back as
 the `X-CSRFToken` header on every POST, PATCH and DELETE, login included.
 """
 
+import hashlib
+import logging
+
+from django.contrib import admin
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
+from django.http import HttpRequest, HttpResponse
 from django.middleware.csrf import get_token
 from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode
@@ -16,6 +22,7 @@ from django.utils.translation import gettext_lazy as _
 from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
 from rest_framework.authentication import SessionAuthentication
+from rest_framework.exceptions import Throttled
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -29,6 +36,8 @@ from .serializers import (
     PasswordResetSerializer,
 )
 from .tasks import send_password_reset_email
+
+logger = logging.getLogger(__name__)
 
 
 class SignedOutView(APIView):
@@ -57,7 +66,7 @@ class AuthIPThrottle(AnonRateThrottle):
 
 
 class AuthEmailThrottle(SimpleRateThrottle):
-    """Per email address, so guessing one account's password from many addresses is slow too."""
+    """Per email address, for password reset requests: a cap on emails sent to one inbox."""
 
     scope = "auth_email"
 
@@ -66,6 +75,60 @@ class AuthEmailThrottle(SimpleRateThrottle):
         if not isinstance(email, str) or not email.strip():
             return None
         return self.cache_format % {"scope": self.scope, "ident": email.strip().lower()}
+
+
+class LoginFailures:
+    """Failed sign-ins for one email from one client address.
+
+    Only failures count, and per address, so nobody can lock a named person out
+    by sending wrong passwords for their email: the lock holds only where the
+    failures came from. Guessing across many emails is held back by
+    AuthIPThrottle instead.
+    """
+
+    LIMIT = 5
+    WINDOW = 5 * 60  # seconds
+
+    def __init__(self, request: HttpRequest, email: str) -> None:
+        # get_ident reads only request.META, which a plain Django request has too.
+        ident = AuthIPThrottle().get_ident(request)  # type: ignore[arg-type]
+        digest = hashlib.sha256(f"{email.strip().lower()}|{ident}".encode()).hexdigest()
+        self.key = f"auth:login-failures:{digest}"
+
+    def blocked(self) -> bool:
+        return cache.get(self.key, 0) >= self.LIMIT
+
+    def record(self) -> None:
+        cache.add(self.key, 0, self.WINDOW)
+        try:
+            cache.incr(self.key)
+        except ValueError:  # expired between add and incr
+            cache.set(self.key, 1, self.WINDOW)
+
+    def clear(self) -> None:
+        cache.delete(self.key)
+
+
+TOO_MANY_ATTEMPTS = _("Too many attempts. Try again in a few minutes.")
+
+
+def admin_login(request: HttpRequest, extra_context=None) -> HttpResponse:
+    """The Django admin's login, with the same limits as the app's login.
+
+    It accepts the same accounts, the most powerful ones included, so it must
+    not be an unthrottled second door.
+    """
+    if request.method != "POST":
+        return admin.site.login(request, extra_context)
+    failures = LoginFailures(request, request.POST.get("username", ""))
+    if failures.blocked() or not AuthIPThrottle().allow_request(request, None):  # type: ignore[arg-type]
+        return HttpResponse(TOO_MANY_ATTEMPTS, status=429, content_type="text/plain; charset=utf-8")
+    response = admin.site.login(request, extra_context)
+    if request.user.is_authenticated:
+        failures.clear()
+    else:
+        failures.record()
+    return response
 
 
 @extend_schema(request=None, responses={204: None})
@@ -82,21 +145,26 @@ class CsrfView(APIView):
 
 @extend_schema(request=LoginSerializer, responses={200: MeSerializer})
 class LoginView(SignedOutView):
-    throttle_classes = (AuthIPThrottle, AuthEmailThrottle)
+    throttle_classes = (AuthIPThrottle,)
 
     def post(self, request: Request) -> Response:
         data = LoginSerializer(data=request.data)
         data.is_valid(raise_exception=True)
+        failures = LoginFailures(request, data.validated_data["email"])
+        if failures.blocked():
+            raise Throttled(wait=LoginFailures.WINDOW, detail=str(TOO_MANY_ATTEMPTS))
         user = authenticate(
             request,
             username=data.validated_data["email"],
             password=data.validated_data["password"],
         )
         if user is None:
+            failures.record()
             # Same answer for an unknown email, a wrong password and an inactive user.
             raise serializers.ValidationError(
                 {"detail": _("Email or password is wrong.")}, code="invalid_credentials"
             )
+        failures.clear()
         login(request, user)
         return Response(MeSerializer(user).data)
 
@@ -146,7 +214,11 @@ class PasswordResetView(SignedOutView):
             .first()
         )
         if user is not None and user.has_usable_password():
-            send_password_reset_email.delay(user.pk, request.build_absolute_uri("/"))
+            try:
+                send_password_reset_email.delay(user.pk, request.build_absolute_uri("/"))
+            except Exception:
+                # Still 204: an error only for real accounts would tell which exist.
+                logger.exception("password reset: could not queue the email")
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

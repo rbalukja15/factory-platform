@@ -74,8 +74,63 @@ class TestLogin:
         statuses = [login(csrf_client, "ana@example.com", "nope").status_code for _ in range(6)]
         assert statuses[:5] == [400] * 5
         assert statuses[5] == 429
-        # Even the right password waits until the window passes.
+        # From this address, even the right password waits until the window passes.
         assert login(csrf_client, "ana@example.com").status_code == 429
+
+    def test_failures_from_one_address_do_not_lock_the_user_out_elsewhere(self, make_user):
+        make_user(email="ana@example.com")
+        attacker = APIClient(enforce_csrf_checks=True, REMOTE_ADDR="203.0.113.9")
+        for _ in range(6):
+            login(attacker, "ana@example.com", "nope")
+        assert login(attacker, "ana@example.com").status_code == 429
+        ana = APIClient(enforce_csrf_checks=True, REMOTE_ADDR="198.51.100.7")
+        assert login(ana, "ana@example.com").status_code == 200
+
+    def test_successful_logins_do_not_count(self, make_user):
+        make_user(email="ana@example.com")
+        for _ in range(7):
+            client = APIClient(enforce_csrf_checks=True)
+            assert login(client, "ana@example.com").status_code == 200
+
+    def test_per_address_limit_reads_the_address_caddy_adds(self):
+        # Caddy appends the client's address to X-Forwarded-For (NUM_PROXIES=1).
+        client = APIClient()
+
+        def attempt(n: int, forwarded_for: str) -> int:
+            return client.post(
+                reverse("auth-login"),
+                {"email": f"guess-{n}@example.com", "password": "nope"},
+                format="json",
+                HTTP_X_FORWARDED_FOR=forwarded_for,
+            ).status_code
+
+        assert [attempt(n, "192.0.2.1") for n in range(30)] == [400] * 30
+        assert attempt(30, "192.0.2.1") == 429
+        # A made-up entry in front, sent by the client itself, changes nothing.
+        assert attempt(31, "10.9.9.9, 192.0.2.1") == 429
+        # Another client is not held back.
+        assert attempt(32, "192.0.2.2") == 400
+
+
+class TestAdminLogin:
+    """The Django admin's login is a second door to the same accounts."""
+
+    def _post(self, client, password):
+        return client.post(
+            "/admin/login/?next=/admin/",
+            {"username": "mario@example.com", "password": password},
+        )
+
+    def test_admin_login_still_works(self, client, django_user_model):
+        django_user_model.objects.create_superuser("mario@example.com", password=PASSWORD)
+        assert self._post(client, PASSWORD).status_code == 302
+
+    def test_admin_login_is_throttled(self, client, django_user_model):
+        django_user_model.objects.create_superuser("mario@example.com", password=PASSWORD)
+        statuses = [self._post(client, "nope").status_code for _ in range(6)]
+        assert statuses[:5] == [200] * 5  # the form again, with its error
+        assert statuses[5] == 429
+        assert self._post(client, PASSWORD).status_code == 429
 
 
 class TestLogoutAndMe:
@@ -176,6 +231,26 @@ class TestPasswordReset:
             HTTP_X_CSRFTOKEN=token,
         )
         assert "password" in mail.outbox[0].subject.lower()
+
+    def test_reset_answers_the_same_when_the_queue_is_down(
+        self, csrf_client, make_user, monkeypatch
+    ):
+        from core import auth
+
+        def broker_down(*args, **kwargs):
+            raise ConnectionError("redis down")
+
+        monkeypatch.setattr(auth.send_password_reset_email, "delay", broker_down)
+        make_user(email="ana@example.com")
+        token = csrf(csrf_client)
+        for email in ("ana@example.com", "nobody@example.com"):
+            response = csrf_client.post(
+                reverse("auth-password-reset"),
+                {"email": email},
+                format="json",
+                HTTP_X_CSRFTOKEN=token,
+            )
+            assert response.status_code == 204, email
 
     def test_bad_token_and_weak_password_are_rejected(self, csrf_client, make_user):
         user = make_user(email="ana@example.com")

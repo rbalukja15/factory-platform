@@ -9,10 +9,13 @@ from core.auth import (
     MeView,
     PasswordResetConfirmView,
     PasswordResetView,
+    admin_login,
 )
 from core.views import current_company, health
 
 urlpatterns = [
+    # Before admin.site.urls, so it replaces the admin's own login view.
+    path("admin/login/", admin_login, name="admin-login"),
     path("admin/", admin.site.urls),
     path("api/health", health, name="health"),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
