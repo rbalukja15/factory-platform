@@ -25,6 +25,157 @@ paths:
               schema:
                 $ref: '#/components/schemas/Health'
           description: ''
+  /api/v1/auth/csrf/:
+    get:
+      operationId: v1_auth_csrf_retrieve
+      description: Sets the `csrftoken` cookie. Call it once before the first POST.
+      tags:
+      - v1
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/login/:
+    post:
+      operationId: v1_auth_login_create
+      description: |-
+        A view anyone may call, that still checks CSRF.
+
+        DRF checks CSRF only for signed-in session users; login and password reset
+        come from signed-out browsers, so they check it here (no login CSRF).
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Login'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Login'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+  /api/v1/auth/logout/:
+    post:
+      operationId: v1_auth_logout_create
+      description: 'Ends the session. Signed-out callers get 204 too: the outcome
+        is the same.'
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/me/:
+    get:
+      operationId: v1_auth_me_retrieve
+      description: The signed-in user. PATCH changes their own language and nothing
+        else.
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+    patch:
+      operationId: v1_auth_me_partial_update
+      description: The signed-in user. PATCH changes their own language and nothing
+        else.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMe'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedMe'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedMe'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+  /api/v1/auth/password-reset/:
+    post:
+      operationId: v1_auth_password_reset_create
+      description: |-
+        Emails a reset link if an active account has this address.
+
+        Always 204, and the email goes out from the worker, so the answer and its
+        timing don't tell whether the address has an account.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordReset'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordReset'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordReset'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/password-reset/confirm/:
+    post:
+      operationId: v1_auth_password_reset_confirm_create
+      description: Sets a new password from the emailed link. The link stops working
+        once used.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirm'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirm'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirm'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '204':
+          description: No response body
   /api/v1/company/:
     get:
       operationId: v1_company_retrieve
@@ -45,6 +196,34 @@ paths:
           description: ''
 components:
   schemas:
+    CapabilitiesEnum:
+      enum:
+      - view_timesheets
+      - resolve_exceptions
+      - view_employees
+      - edit_employees
+      - request_leave
+      - approve_leave
+      - view_pay_rules
+      - edit_pay_rules
+      - view_pay_run
+      - calculate_pay_run
+      - approve_pay_run
+      - manage_system
+      type: string
+      description: |-
+        * `view_timesheets` - view_timesheets
+        * `resolve_exceptions` - resolve_exceptions
+        * `view_employees` - view_employees
+        * `edit_employees` - edit_employees
+        * `request_leave` - request_leave
+        * `approve_leave` - approve_leave
+        * `view_pay_rules` - view_pay_rules
+        * `edit_pay_rules` - edit_pay_rules
+        * `view_pay_run` - view_pay_run
+        * `calculate_pay_run` - calculate_pay_run
+        * `approve_pay_run` - approve_pay_run
+        * `manage_system` - manage_system
     Company:
       type: object
       properties:
@@ -65,7 +244,7 @@ components:
           title: Time zone
         locale:
           allOf:
-          - $ref: '#/components/schemas/LocaleEnum'
+          - $ref: '#/components/schemas/LanguageEnum'
           readOnly: true
           title: Language
       required:
@@ -87,7 +266,7 @@ components:
       - database
       - sha
       - status
-    LocaleEnum:
+    LanguageEnum:
       enum:
       - sq
       - en
@@ -95,6 +274,132 @@ components:
       description: |-
         * `sq` - Shqip
         * `en` - English
+    Login:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required:
+      - email
+      - password
+    Me:
+      type: object
+      description: The signed-in user, with what they may do so the app can hide the
+        rest.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+          title: Adresë email
+        first_name:
+          type: string
+          readOnly: true
+          title: Emër
+        last_name:
+          type: string
+          readOnly: true
+          title: Mbiemër
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        language:
+          $ref: '#/components/schemas/LanguageEnum'
+        company:
+          allOf:
+          - $ref: '#/components/schemas/Company'
+          readOnly: true
+          nullable: true
+        capabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/CapabilitiesEnum'
+          readOnly: true
+      required:
+      - capabilities
+      - company
+      - email
+      - first_name
+      - id
+      - last_name
+      - role
+    PasswordReset:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+      required:
+      - email
+    PasswordResetConfirm:
+      type: object
+      properties:
+        uid:
+          type: string
+        token:
+          type: string
+        new_password:
+          type: string
+      required:
+      - new_password
+      - token
+      - uid
+    PatchedMe:
+      type: object
+      description: The signed-in user, with what they may do so the app can hide the
+        rest.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+          title: Adresë email
+        first_name:
+          type: string
+          readOnly: true
+          title: Emër
+        last_name:
+          type: string
+          readOnly: true
+          title: Mbiemër
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        language:
+          $ref: '#/components/schemas/LanguageEnum'
+        company:
+          allOf:
+          - $ref: '#/components/schemas/Company'
+          readOnly: true
+          nullable: true
+        capabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/CapabilitiesEnum'
+          readOnly: true
+    RoleEnum:
+      enum:
+      - owner
+      - office
+      - shift_leader
+      - admin
+      type: string
+      description: |-
+        * `owner` - owner
+        * `office` - office
+        * `shift_leader` - shift leader
+        * `admin` - admin
   securitySchemes:
     cookieAuth:
       type: apiKey

@@ -16,6 +16,9 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = False
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 
+# Password reset links go out by email; printing them to the log is for development.
+vars().update(env.email_url("EMAIL_URL"))
+
 # The OpenAPI schema and Swagger UI are for the team, not the public.
 SPECTACULAR_SETTINGS = {
     **SPECTACULAR_SETTINGS,  # noqa: F405

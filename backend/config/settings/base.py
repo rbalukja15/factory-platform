@@ -108,12 +108,43 @@ REST_FRAMEWORK = {
         "rest_framework.permissions.IsAuthenticated",
     ],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    # Only the sign-in endpoints throttle (core.auth); counts live in CACHES.
+    "DEFAULT_THROTTLE_RATES": {
+        # The whole factory may share one address, so this one is generous.
+        "auth_ip": "30/min",
+        "auth_email": "5/min",
+    },
+    # Caddy is the one proxy in front of Django: the client's address is the last
+    # one it adds to X-Forwarded-For. Anything before it was sent by the client.
+    "NUM_PROXIES": env.int("DJANGO_NUM_PROXIES", default=1),
 }
+
+# Shared by every web worker, so a throttle counts across all of them.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": env.str("REDIS_URL"),
+        "KEY_PREFIX": "cache",
+    }
+}
+
+# Shift leaders sign in on their phones; don't make them do it every week.
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 30
+# Password reset links expire after three days.
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24 * 3
+
+# EMAIL_URL as django-environ reads it: smtp+tls://user:password@host:587.
+# Without it, mail is printed to the log (development only; production requires it).
+vars().update(env.email_url("EMAIL_URL", default="consolemail://"))
+DEFAULT_FROM_EMAIL = env.str("DEFAULT_FROM_EMAIL", default="Fabrika <noreply@localhost>")
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "Factory platform API",
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    # Company.locale and User.language share one choice set: one enum in the schema.
+    "ENUM_NAME_OVERRIDES": {"LanguageEnum": "config.settings.base.LANGUAGES"},
 }
 
 # Celery: Redis as broker. Results are not needed yet.

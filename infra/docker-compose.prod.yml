@@ -10,6 +10,9 @@ x-backend-env: &backend-env
   DJANGO_CSRF_TRUSTED_ORIGINS: https://${DOMAIN}
   DATABASE_URL: postgres://factory:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in infra/.env}@db:5432/factory
   REDIS_URL: redis://redis:6379/0
+  # Password reset emails.
+  EMAIL_URL: ${EMAIL_URL:?set EMAIL_URL in infra/.env}
+  DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-Fabrika <noreply@${DOMAIN}>}
   DJANGO_SECURE_HSTS_SECONDS: ${DJANGO_SECURE_HSTS_SECONDS:-2592000}
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
 

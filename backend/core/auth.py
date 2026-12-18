@@ -1,0 +1,185 @@
+"""Session login for the same-origin PWA (spec section 10: auth/login, logout, me).
+
+The browser keeps Django's session cookie; there are no tokens in JavaScript.
+The app first calls `auth/csrf` for the `csrftoken` cookie and sends it back as
+the `X-CSRFToken` header on every POST, PATCH and DELETE, login included.
+"""
+
+from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.tokens import default_token_generator
+from django.core.exceptions import ValidationError
+from django.middleware.csrf import get_token
+from django.utils.encoding import force_str
+from django.utils.http import urlsafe_base64_decode
+from django.utils.translation import gettext_lazy as _
+from drf_spectacular.utils import extend_schema
+from rest_framework import serializers, status
+from rest_framework.authentication import SessionAuthentication
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.throttling import AnonRateThrottle, SimpleRateThrottle
+from rest_framework.views import APIView
+
+from .serializers import (
+    LoginSerializer,
+    MeSerializer,
+    PasswordResetConfirmSerializer,
+    PasswordResetSerializer,
+)
+from .tasks import send_password_reset_email
+
+
+class SignedOutView(APIView):
+    """A view anyone may call, that still checks CSRF.
+
+    DRF checks CSRF only for signed-in session users; login and password reset
+    come from signed-out browsers, so they check it here (no login CSRF).
+    """
+
+    authentication_classes = (SessionAuthentication,)
+    permission_classes = (AllowAny,)
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            SessionAuthentication().enforce_csrf(request)
+
+
+class AuthIPThrottle(AnonRateThrottle):
+    """Per client address, for everyone (AnonRateThrottle skips signed-in users)."""
+
+    scope = "auth_ip"
+
+    def get_cache_key(self, request, view):
+        return self.cache_format % {"scope": self.scope, "ident": self.get_ident(request)}
+
+
+class AuthEmailThrottle(SimpleRateThrottle):
+    """Per email address, so guessing one account's password from many addresses is slow too."""
+
+    scope = "auth_email"
+
+    def get_cache_key(self, request, view):
+        email = request.data.get("email") if hasattr(request.data, "get") else None
+        if not isinstance(email, str) or not email.strip():
+            return None
+        return self.cache_format % {"scope": self.scope, "ident": email.strip().lower()}
+
+
+@extend_schema(request=None, responses={204: None})
+class CsrfView(APIView):
+    """Sets the `csrftoken` cookie. Call it once before the first POST."""
+
+    authentication_classes = ()
+    permission_classes = (AllowAny,)
+
+    def get(self, request: Request) -> Response:
+        get_token(request)  # makes CsrfViewMiddleware set the cookie on this response
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@extend_schema(request=LoginSerializer, responses={200: MeSerializer})
+class LoginView(SignedOutView):
+    throttle_classes = (AuthIPThrottle, AuthEmailThrottle)
+
+    def post(self, request: Request) -> Response:
+        data = LoginSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        user = authenticate(
+            request,
+            username=data.validated_data["email"],
+            password=data.validated_data["password"],
+        )
+        if user is None:
+            # Same answer for an unknown email, a wrong password and an inactive user.
+            raise serializers.ValidationError(
+                {"detail": _("Email or password is wrong.")}, code="invalid_credentials"
+            )
+        login(request, user)
+        return Response(MeSerializer(user).data)
+
+
+@extend_schema(request=None, responses={204: None})
+class LogoutView(SignedOutView):
+    """Ends the session. Signed-out callers get 204 too: the outcome is the same."""
+
+    def post(self, request: Request) -> Response:
+        logout(request)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class MeView(APIView):
+    """The signed-in user. PATCH changes their own language and nothing else."""
+
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(responses={200: MeSerializer})
+    def get(self, request: Request) -> Response:
+        return Response(MeSerializer(request.user).data)
+
+    @extend_schema(request=MeSerializer, responses={200: MeSerializer})
+    def patch(self, request: Request) -> Response:
+        serializer = MeSerializer(request.user, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+
+
+@extend_schema(request=PasswordResetSerializer, responses={204: None})
+class PasswordResetView(SignedOutView):
+    """Emails a reset link if an active account has this address.
+
+    Always 204, and the email goes out from the worker, so the answer and its
+    timing don't tell whether the address has an account.
+    """
+
+    throttle_classes = (AuthIPThrottle, AuthEmailThrottle)
+
+    def post(self, request: Request) -> Response:
+        data = PasswordResetSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        user = (
+            get_user_model()
+            .objects.filter(email__iexact=data.validated_data["email"], is_active=True)
+            .first()
+        )
+        if user is not None and user.has_usable_password():
+            send_password_reset_email.delay(user.pk, request.build_absolute_uri("/"))
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@extend_schema(request=PasswordResetConfirmSerializer, responses={204: None})
+class PasswordResetConfirmView(SignedOutView):
+    """Sets a new password from the emailed link. The link stops working once used."""
+
+    throttle_classes = (AuthIPThrottle,)
+
+    def post(self, request: Request) -> Response:
+        data = PasswordResetConfirmSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        user = self._user_for(data.validated_data["uid"])
+        if user is None or not default_token_generator.check_token(
+            user, data.validated_data["token"]
+        ):
+            raise serializers.ValidationError(
+                {"detail": _("This link is invalid or has expired.")}, code="invalid_link"
+            )
+        password = data.validated_data["new_password"]
+        try:
+            validate_password(password, user)
+        except ValidationError as exc:
+            raise serializers.ValidationError({"new_password": list(exc.messages)}) from exc
+        # Changing the password also signs the user out of every other session.
+        user.set_password(password)
+        user.save(update_fields=["password"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @staticmethod
+    def _user_for(uid: str):
+        try:
+            pk = force_str(urlsafe_base64_decode(uid))
+            return get_user_model().objects.get(pk=pk, is_active=True)
+        except (ValueError, TypeError, OverflowError, get_user_model().DoesNotExist):
+            return None
