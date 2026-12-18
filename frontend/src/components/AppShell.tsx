@@ -11,10 +11,24 @@ import {
   Today as TodayIcon,
   Translate as LanguageIcon,
 } from '@mui/icons-material';
-import { AppShell as KitAppShell, ThemeModeProvider, useThemeMode, type NavItem } from '@rbalukja15/ui-components';
+import {
+  AppShell as KitAppShell,
+  ThemeModeProvider,
+  useThemeMode,
+  type NavItem,
+  type ThemeOverrides,
+} from '@rbalukja15/ui-components';
 import Brand from '@/components/Brand';
 import { setLocale } from '@/i18n/actions';
 import type { Locale } from '@/i18n/config';
+
+// Mona Sans as self-hosted by next/font in app/layout.tsx, ahead of the kit's
+// own fallbacks.
+const THEME_OVERRIDES: ThemeOverrides = {
+  typography: {
+    fontFamily: 'var(--font-mona-sans), system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif',
+  },
+};
 
 const THEME_STORAGE_KEY = 'factory:theme-mode';
 const DRAWER_COLLAPSED_KEY = 'factory:drawer-collapsed:v1';
@@ -83,7 +97,7 @@ function Layout({ children }: { children: ReactNode }) {
  */
 export default function AppShell({ children }: { children: ReactNode }) {
   return (
-    <ThemeModeProvider defaultMode="system" storageKey={THEME_STORAGE_KEY}>
+    <ThemeModeProvider defaultMode="system" storageKey={THEME_STORAGE_KEY} overrides={THEME_OVERRIDES}>
       <Layout>{children}</Layout>
     </ThemeModeProvider>
   );

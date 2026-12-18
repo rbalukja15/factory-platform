@@ -15,7 +15,6 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    orientation: 'portrait',
     // The kit theme's light paper and teal brand colour.
     background_color: '#FBFAF6',
     theme_color: '#0F766E',
