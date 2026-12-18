@@ -19,13 +19,12 @@ ARG UV_GROUPS="--no-dev"
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen ${UV_GROUPS}
 
-RUN useradd --system --uid 1000 --home /app app \
-    && install -d -o app -g app /app/staticfiles
-COPY --chown=app:app . .
-USER app
-
+# Code and static files stay owned by root: the app user can read them, not change them.
+COPY . .
 RUN DJANGO_SECRET_KEY=collectstatic DATABASE_URL=postgres://x@localhost/x REDIS_URL=redis://localhost \
-    DJANGO_ALLOWED_HOSTS=localhost python manage.py collectstatic --noinput
+    DJANGO_ALLOWED_HOSTS=localhost python manage.py collectstatic --noinput \
+    && useradd --system --uid 1000 --home /app app
+USER app
 
 # Commit being built; /api/health reports it.
 ARG GIT_SHA=unknown

@@ -4,7 +4,6 @@ Everything secret or environment-specific comes from environment variables
 (see backend/.env.example). Nothing secret has a default here.
 """
 
-import subprocess
 from pathlib import Path
 
 import environ
@@ -17,28 +16,8 @@ env = environ.Env()
 environ.Env.read_env(BASE_DIR / ".env", overwrite=False)
 
 
-def _git_sha() -> str:
-    """Deployed commit: GIT_SHA is baked into the image at build time.
-
-    Outside Docker, fall back to asking git so local runs still report something useful.
-    """
-    sha = env.str("GIT_SHA", default="")
-    if sha:
-        return sha
-    try:
-        return subprocess.run(
-            ["git", "rev-parse", "--short", "HEAD"],  # noqa: S607
-            cwd=BASE_DIR,
-            capture_output=True,
-            text=True,
-            timeout=2,
-            check=True,
-        ).stdout.strip()
-    except (OSError, subprocess.SubprocessError):
-        return "unknown"
-
-
-GIT_SHA = _git_sha()
+# Commit being run, baked into the image at build time; /api/health reports it.
+GIT_SHA = env.str("GIT_SHA", default="unknown")
 
 SECRET_KEY = env.str("DJANGO_SECRET_KEY")
 if not SECRET_KEY.strip():
