@@ -1,7 +1,7 @@
 import logging
 
 from django.conf import settings
-from django.db import connection
+from django.db import connection, transaction
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers, status
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
@@ -14,7 +14,10 @@ logger = logging.getLogger(__name__)
 
 def _database_ok() -> bool:
     try:
-        with connection.cursor() as cursor:
+        # The time limit applies to this check only, so a stalled database answers 503
+        # instead of holding a web worker; long jobs elsewhere are not affected.
+        with transaction.atomic(), connection.cursor() as cursor:
+            cursor.execute("SET LOCAL statement_timeout = '3s'")
             cursor.execute("SELECT 1")
             cursor.fetchone()
     except Exception:

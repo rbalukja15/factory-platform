@@ -74,8 +74,6 @@ DATABASES["default"]["CONN_MAX_AGE"] = env.int("DATABASE_CONN_MAX_AGE", default=
 DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
 # Fail fast (and let /api/health answer 503) when the database host is unreachable.
 DATABASES["default"].setdefault("OPTIONS", {})["connect_timeout"] = 3
-# No query (health check included) may hold a web worker for more than 5 seconds.
-DATABASES["default"]["OPTIONS"]["options"] = "-c statement_timeout=5000"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_USER_MODEL = "core.User"
 
