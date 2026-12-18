@@ -149,6 +149,8 @@ CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 # Scheduled jobs (nightly terminal backfill, daily exception summary) are added here.
 CELERY_BEAT_SCHEDULE: dict = {}
+# /app is not writable by the app user in the image; beat keeps its state file in /tmp.
+CELERY_BEAT_SCHEDULE_FILENAME = "/tmp/celerybeat-schedule"  # noqa: S108
 
 LOGGING = {
     "version": 1,
