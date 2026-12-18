@@ -1,0 +1,62 @@
+# Weekly update PRs, minor and patch bumps grouped into one PR per ecosystem
+# so the queue stays short. Major bumps come one PR each, to be read on their own.
+# CI runs on them; the ponytail review skips bot PRs.
+version: 2
+
+updates:
+  - package-ecosystem: uv
+    directory: /backend
+    schedule:
+      interval: weekly
+    groups:
+      python-minor:
+        update-types: [minor, patch]
+    ignore:
+      # Django stays on the 5.2 LTS line.
+      - dependency-name: django
+        update-types: [version-update:semver-major, version-update:semver-minor]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    groups:
+      npm-minor:
+        update-types: [minor, patch]
+    ignore:
+      # openapi-typescript 7 peers on TypeScript 5.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
+      # Matches the Node major in frontend/Dockerfile and CI.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directories: [/backend, /frontend]
+    schedule:
+      interval: weekly
+    ignore:
+      # Python minors (3.14) need requires-python in backend/pyproject.toml
+      # bumped too; Node majors need CI and @types/node moved with them.
+      - dependency-name: python
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      - dependency-name: node
+        update-types: [version-update:semver-major]
+
+  # backend/compose.yaml is the dev loop; it pins the same images.
+  - package-ecosystem: docker-compose
+    directories: [/infra, /backend]
+    schedule:
+      interval: weekly
+    ignore:
+      # A PostgreSQL major upgrade needs a dump and restore (infra/README.md).
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]

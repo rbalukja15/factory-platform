@@ -34,7 +34,10 @@ uv run celery -A config worker -l info   # in another terminal
 uv run pytest               # uses DATABASE_URL; creates and drops test_<name> on PostgreSQL
 uv run ruff check .
 uv run ruff format .
+uv run mypy .               # lenient for now; settings in pyproject.toml
 ```
+
+CI (`.github/workflows/ci.yml`) also fails when a model change has no migration (`manage.py makemigrations --check`) or when `frontend/openapi.yaml` is out of date with the API.
 
 In Docker: `docker compose exec api pytest`.
 
