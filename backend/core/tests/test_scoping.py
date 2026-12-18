@@ -70,6 +70,14 @@ def test_every_business_model_is_company_scoped() -> None:
         if m not in UNSCOPED_MODELS and not issubclass(m, CompanyScopedModel)
     ]
     assert unscoped == []
+    # A model that swaps in its own manager loses for_user(), and the mixin would
+    # only fail at request time.
+    no_for_user = [
+        m._meta.label
+        for m in local_models
+        if issubclass(m, CompanyScopedModel) and not hasattr(m._default_manager, "for_user")
+    ]
+    assert no_for_user == []
 
 
 @pytest.mark.django_db
@@ -118,14 +126,16 @@ class TestScopedViewSet:
         assert response.status_code == 201
         assert Widget.objects.get(name="new").company == company_a
 
-    def test_update_cannot_move_a_record_to_another_company(self, client_a, widgets, company_b):
+    def test_update_cannot_move_a_record_to_another_company(
+        self, client_a, widgets, company_a, company_b
+    ):
         mine, _ = widgets
         response = client_a.patch(
             f"/widgets/{mine.id}/", {"name": "renamed", "company": str(company_b.id)}, format="json"
         )
         assert response.status_code == 200
         mine.refresh_from_db()
-        assert (mine.name, mine.company_id) == ("renamed", widgets[0].company_id)
+        assert (mine.name, mine.company_id) == ("renamed", company_a.id)
 
     def test_user_without_company_sees_nothing_and_cannot_create(self, widgets, django_user_model):
         from rest_framework.test import APIClient

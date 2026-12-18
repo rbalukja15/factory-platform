@@ -15,7 +15,12 @@ from .models import CompanyScopedModel
 class CompanyScopedMixin:
     """Filter querysets by the request user's company and stamp it on writes.
 
-    The serializer must not accept `company` as input; it is always the user's.
+    `company` is always the user's, whatever the request body says.
+
+    This scopes the record itself, not its links: a related field such as
+    `PrimaryKeyRelatedField(queryset=Order.objects.all())` would accept another
+    company's id. Related fields to scoped models must limit their queryset to
+    the user's company (a shared field and a test arrive with the first such link).
     """
 
     def get_queryset(self):
