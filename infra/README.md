@@ -32,8 +32,12 @@ On the server, in a checkout of the repo:
 ```sh
 cd infra
 cp .env.example .env        # fill DOMAIN, DJANGO_SECRET_KEY, POSTGRES_PASSWORD
-GIT_SHA=$(git rev-parse --short HEAD) docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+GIT_SHA=$(git rev-parse --short HEAD) docker compose up -d --build
 ```
+
+`.env` sets `COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml`, so plain `docker compose` commands on the server use the production files and never the local override.
+
+`migrate` runs on every `up` while the old `api` and `worker` still serve, so a migration that drops or renames a column breaks them for a few seconds. Split such changes over two releases (add, then remove).
 
 Compose stops before starting anything if a required variable is missing. DNS for `DOMAIN` must point at the server and ports 80 and 443 must be open before the first start, or Let's Encrypt can't issue the certificate. The deploy job (M0-5) will build the images in CI and pull them instead of building on the server.
 
