@@ -3,68 +3,69 @@
 import type { ReactNode } from 'react';
 import { useTransition } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   DarkMode as DarkModeIcon,
   LightMode as LightModeIcon,
+  Logout as LogoutIcon,
   Today as TodayIcon,
   Translate as LanguageIcon,
 } from '@mui/icons-material';
-import {
-  AppShell as KitAppShell,
-  ThemeModeProvider,
-  useThemeMode,
-  type NavItem,
-  type ThemeOverrides,
-} from '@rbalukja15/ui-components';
+import { AppShell as KitAppShell, useThemeMode, type NavItem } from '@rbalukja15/ui-components';
 import Brand from '@/components/Brand';
-import { setLocale } from '@/i18n/actions';
 import type { Locale } from '@/i18n/config';
+import { useSession, type Capability } from '@/lib/session';
 
-// Mona Sans as self-hosted by next/font in app/layout.tsx, ahead of the kit's
-// own fallbacks.
-const THEME_OVERRIDES: ThemeOverrides = {
-  typography: {
-    fontFamily: 'var(--font-mona-sans), system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif',
-  },
-};
-
-const THEME_STORAGE_KEY = 'factory:theme-mode';
 const DRAWER_COLLAPSED_KEY = 'factory:drawer-collapsed:v1';
 
 /** Language names are written in their own language, whatever the UI's. */
 const LANGUAGE_NAMES: Record<Locale, string> = { sq: 'Shqip', en: 'English' };
 
-/** Sidebar destinations, in order. */
-const DESTINATIONS = [{ href: '/', labelKey: 'today', icon: <TodayIcon /> }] as const;
+/** Sidebar destinations, in order, each with the capability it needs (none: everyone). */
+const DESTINATIONS: { href: string; labelKey: 'today'; icon: ReactNode; needs?: Capability }[] = [
+  { href: '/', labelKey: 'today', icon: <TodayIcon /> },
+];
 
-function Layout({ children }: { children: ReactNode }) {
+/**
+ * The kit's sidebar shell, as in vetapp. Shows only the destinations the
+ * user's role may open; Django still checks every request.
+ */
+export default function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
   const locale = useLocale();
   const t = useTranslations('nav');
   const { mode, toggle: toggleMode } = useThemeMode();
+  const { user, can, setLanguage, logout } = useSession();
   const [, startTransition] = useTransition();
 
-  const navItems: NavItem[] = DESTINATIONS.map((d) => ({ href: d.href, label: t(d.labelKey), icon: d.icon }));
-  const current = DESTINATIONS.find((d) => d.href === pathname);
+  const allowed = DESTINATIONS.filter((d) => !d.needs || can(d.needs));
+  const navItems: NavItem[] = allowed.map((d) => ({ href: d.href, label: t(d.labelKey), icon: d.icon }));
+  const current = allowed.find((d) => d.href === pathname);
 
   const otherLocale: Locale = locale === 'sq' ? 'en' : 'sq';
-  const switchLanguage = () =>
-    startTransition(async () => {
-      await setLocale(otherLocale);
-      router.refresh();
-    });
+  const name = [user.first_name, user.last_name].filter(Boolean).join(' ') || user.email;
 
   const footerItems: NavItem[] = [
     // Named for the language it switches to, so it reads right in either.
-    { key: 'language', label: LANGUAGE_NAMES[otherLocale], icon: <LanguageIcon />, onClick: switchLanguage },
+    {
+      key: 'language',
+      label: LANGUAGE_NAMES[otherLocale],
+      icon: <LanguageIcon />,
+      onClick: () => startTransition(() => setLanguage(otherLocale)),
+    },
     {
       key: 'theme',
       label: mode === 'light' ? t('darkMode') : t('lightMode'),
       icon: mode === 'light' ? <DarkModeIcon /> : <LightModeIcon />,
       onClick: toggleMode,
+    },
+    {
+      key: 'logout',
+      // Who is signed in, on the button that ends it: shift leaders share phones.
+      label: `${t('logout')} (${name})`,
+      icon: <LogoutIcon />,
+      onClick: () => startTransition(logout),
     },
   ];
 
@@ -87,18 +88,5 @@ function Layout({ children }: { children: ReactNode }) {
     >
       {children}
     </KitAppShell>
-  );
-}
-
-/**
- * The shared react-ui-kit theme and shell, as in vetapp, so Mario's apps share
- * one design. Override tokens through ThemeModeProvider's `overrides` rather
- * than restyling components one by one.
- */
-export default function AppShell({ children }: { children: ReactNode }) {
-  return (
-    <ThemeModeProvider defaultMode="system" storageKey={THEME_STORAGE_KEY} overrides={THEME_OVERRIDES}>
-      <Layout>{children}</Layout>
-    </ThemeModeProvider>
   );
 }

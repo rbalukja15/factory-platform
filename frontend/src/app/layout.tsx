@@ -4,12 +4,12 @@ import { Mona_Sans } from 'next/font/google';
 import { AppRouterCacheProvider } from '@mui/material-nextjs/v16-appRouter';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
-import AppShell from '@/components/AppShell';
+import Providers from '@/components/Providers';
 
 // The kit theme's one typeface. next/font downloads it at build time and serves
 // it from our own origin: no request to Google from the factory's Wi-Fi, and
 // no visitor addresses sent there. The theme reads it through this variable
-// (see AppShell's theme overrides).
+// (see the theme overrides in components/Providers).
 const monaSans = Mona_Sans({ subsets: ['latin', 'latin-ext'], variable: '--font-mona-sans', display: 'swap' });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -46,7 +46,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             doesn't meet stray <style> tags in <body>. */}
         <AppRouterCacheProvider>
           <NextIntlClientProvider>
-            <AppShell>{children}</AppShell>
+            <Providers>{children}</Providers>
           </NextIntlClientProvider>
         </AppRouterCacheProvider>
       </body>

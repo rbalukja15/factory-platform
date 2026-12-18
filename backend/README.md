@@ -52,3 +52,11 @@ Timestamps are stored in UTC (`TIME_ZONE = "UTC"`); day boundaries use the compa
 ## Company scoping
 
 Every business model inherits `core.models.CompanyScopedModel` (company FK, UUID pk, timestamps). Views read through `Model.objects.for_user(request.user)`, or use `core.scoping.CompanyScopedMixin` on DRF views, which filters by the user's company and sets it on create and update. The mixin does not check links: a serializer's related fields to scoped models must also limit their queryset to the user's company. A user without a company sees no business data, superusers included: assign one in the admin. `core/tests/test_scoping.py` fails when a view under `/api/` or a model in our apps is not scoped; the short exemption lists live in that test.
+
+## Users, roles and login
+
+Users sign in with their email (case-insensitive) and have one company and one role: `owner`, `office`, `shift_leader` or `admin`. `createsuperuser` asks for an email and makes an admin; give it a company in the admin, then create the other users there (role, company, and a password or "Reset password" later). `is_staff` only opens the Django admin; what someone may do in the app comes from their role.
+
+What each role may do is the spec section 9 table, in `core/permissions.py` as capabilities. A view asks for a capability, never a role: `permission_classes = (IsAuthenticated, can(read=Capability.VIEW_PAY_RULES, write=Capability.EDIT_PAY_RULES))`. `/api/v1/auth/me/` sends the user's capabilities so the app hides what they can't open. When you add an endpoint, add it to `ENDPOINTS` in `core/tests/test_auth.py` with the roles that may reach it.
+
+The app uses Django's session cookie, with CSRF on every write, login included (`/api/v1/auth/csrf/` sets the cookie). Login and password reset are throttled per address and per email; counts live in Redis. Forgotten passwords: "Keni harruar fjalëkalimin?" on the login page emails a link (the worker sends it; without `EMAIL_URL` it is printed in the worker's log), or an admin sets a new one in the Django admin or with `manage.py changepassword <email>`.
