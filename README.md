@@ -6,6 +6,7 @@ See CLAUDE.md and docs/.
 
 - `backend/`: Django + DRF API ([backend/README.md](backend/README.md))
 - `frontend/`: Next.js PWA ([frontend/README.md](frontend/README.md))
+- `infra/`: Docker Compose and Caddy for the whole stack, local and production ([infra/README.md](infra/README.md))
 
 ## Pull requests
 

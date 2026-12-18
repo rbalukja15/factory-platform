@@ -1,0 +1,31 @@
+# Local settings, added automatically by `docker compose up` in infra/.
+# Plain HTTP on http://localhost, DEBUG on, throwaway credentials.
+
+x-backend-env: &backend-env
+  DJANGO_SETTINGS_MODULE: config.settings.local
+  DJANGO_SECRET_KEY: local-dev-only-not-a-secret
+  DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,api
+  DATABASE_URL: postgres://factory:factory@db:5432/factory
+  REDIS_URL: redis://redis:6379/0
+
+services:
+  caddy:
+    environment:
+      SITE_ADDRESS: ":80"
+      # Docker Desktop hands host requests to Caddy from a private address.
+      HEALTH_ALLOWED_IPS: private_ranges
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-80}:80"
+
+  migrate:
+    environment: *backend-env
+  api:
+    environment: *backend-env
+  worker:
+    environment: *backend-env
+  beat:
+    environment: *backend-env
+
+  db:
+    environment:
+      POSTGRES_PASSWORD: factory

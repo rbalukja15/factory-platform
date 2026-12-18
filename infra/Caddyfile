@@ -1,0 +1,27 @@
+# SITE_ADDRESS is ":80" locally (plain HTTP) and the domain in production, where
+# Caddy gets the certificate and redirects HTTP to HTTPS by itself.
+{$SITE_ADDRESS}
+
+encode zstd gzip
+
+# /api/health reports the deployed commit and the database state. Only Caddy's own
+# host and the uptime checker (HEALTH_ALLOWED_IPS) may read it from outside; the
+# services inside the network call api:8000 directly.
+@health_public {
+	path /api/health
+	not remote_ip 127.0.0.1/8 ::1 {$HEALTH_ALLOWED_IPS}
+}
+handle @health_public {
+	respond 404
+}
+
+# Django: the API, the admin and the admin's static files (served by WhiteNoise).
+@django path /api/* /admin /admin/* /static/*
+handle @django {
+	reverse_proxy api:8000
+}
+
+# Everything else is the Next.js app.
+handle {
+	reverse_proxy web:3000
+}
