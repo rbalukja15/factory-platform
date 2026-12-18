@@ -1,6 +1,7 @@
 # Local backend stack: api, worker, beat, PostgreSQL and Redis.
 #   GIT_SHA=$(git rev-parse --short HEAD) docker compose up --build
 # The full stack (Caddy, web, production override) is in infra/.
+# Keep the postgres and redis tags equal to infra/docker-compose.yml.
 
 x-backend: &backend
   build:
