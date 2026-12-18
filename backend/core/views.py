@@ -26,18 +26,18 @@ def _database_ok() -> bool:
     return True
 
 
-@extend_schema(
-    responses={
-        200: inline_serializer(
-            name="Health",
-            fields={
-                "status": serializers.CharField(),
-                "sha": serializers.CharField(),
-                "database": serializers.CharField(),
-            },
-        ),
+_HEALTH = inline_serializer(
+    name="Health",
+    fields={
+        "status": serializers.CharField(),
+        "sha": serializers.CharField(),
+        "database": serializers.CharField(),
     },
 )
+
+
+# 503 has the same body, so a client can tell "database down" from "server unreachable".
+@extend_schema(responses={200: _HEALTH, 503: _HEALTH})
 @api_view(["GET"])
 @authentication_classes([])
 @permission_classes([AllowAny])

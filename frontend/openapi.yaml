@@ -19,6 +19,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/Health'
           description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+          description: ''
 components:
   schemas:
     Health:
