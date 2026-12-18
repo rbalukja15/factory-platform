@@ -133,6 +133,7 @@ jobs:
           DOMAIN: app.example.com
           DJANGO_SECRET_KEY: ci-only-not-a-secret
           POSTGRES_PASSWORD: ci-only-not-a-secret
+          EMAIL_URL: smtp+tls://ci:ci@smtp.example.com:587
         run: docker compose -f docker-compose.yml -f docker-compose.prod.yml config -q
       # Validates with the Caddy image the stack runs, read from the compose
       # file so the two can't drift, once with the local values from

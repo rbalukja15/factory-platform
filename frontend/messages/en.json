@@ -11,7 +11,9 @@
     "collapseSidebar": "Collapse sidebar",
     "expandSidebar": "Expand sidebar",
     "darkMode": "Dark mode",
-    "lightMode": "Light mode"
+    "lightMode": "Light mode",
+    "logout": "Sign out",
+    "account": "Account"
   },
   "home": {
     "title": "Welcome",
@@ -25,5 +27,43 @@
     "version": "Version",
     "emptyTitle": "No attendance data yet",
     "emptyDescription": "Clock-ins and clock-outs will show here once the terminal is connected to the app."
+  },
+  "roles": {
+    "owner": "Owner",
+    "office": "Office",
+    "shift_leader": "Shift leader",
+    "admin": "Admin"
+  },
+  "auth": {
+    "loginTitle": "Sign in",
+    "loginSubtitle": "With your account's email and password.",
+    "email": "Email",
+    "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "login": "Sign in",
+    "loggingIn": "Signing in…",
+    "wrongCredentials": "The email or password is wrong.",
+    "throttled": "Too many attempts. Try again in a minute.",
+    "offline": "The server is not responding. Check the connection and try again.",
+    "forgotLink": "Forgot your password?",
+    "forgotTitle": "Reset your password",
+    "forgotSubtitle": "Enter your email and we will send you a link to choose a new password.",
+    "sendLink": "Send link",
+    "sending": "Sending…",
+    "linkSent": "If an account has this email, the link is on its way. Check your inbox (and spam). If it doesn't arrive, ask the admin to change your password.",
+    "backToLogin": "Back to sign in",
+    "resetTitle": "Choose a new password",
+    "resetSubtitle": "At least 8 characters; not only numbers and not something too common.",
+    "newPassword": "New password",
+    "savePassword": "Save password",
+    "saving": "Saving…",
+    "passwordSaved": "Your password has been changed. You can now sign in with it.",
+    "invalidLink": "This link no longer works or has expired. Ask for a new one.",
+    "requestNewLink": "Ask for a new link",
+    "genericError": "Something went wrong. Try again.",
+    "retry": "Try again",
+    "loading": "Loading…",
+    "logoutFailed": "You are still signed in."
   }
 }

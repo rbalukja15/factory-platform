@@ -29,6 +29,7 @@ PRODUCTION_KEYS = [
 @pytest.fixture
 def production(monkeypatch):
     monkeypatch.setenv("DJANGO_ALLOWED_HOSTS", "testserver")
+    monkeypatch.setenv("EMAIL_URL", "smtp+tls://user:pass@smtp.example.com:587")
     monkeypatch.delenv("DJANGO_SECURE_SSL_REDIRECT", raising=False)
     sys.modules.pop("config.settings.production", None)
     module = importlib.import_module("config.settings.production")
@@ -64,6 +65,7 @@ def test_schema_is_hidden_from_anonymous_users() -> None:
         **os.environ,
         "DJANGO_SETTINGS_MODULE": "config.settings.production",
         "DJANGO_ALLOWED_HOSTS": "testserver",
+        "EMAIL_URL": "smtp+tls://user:pass@smtp.example.com:587",
     }
     result = subprocess.run(  # noqa: S603
         [sys.executable, "-c", SCHEMA_REQUEST],
@@ -76,3 +78,14 @@ def test_schema_is_hidden_from_anonymous_users() -> None:
     )
 
     assert result.stdout.strip().splitlines()[-1] in ("401", "403")
+
+
+def test_production_refuses_to_start_without_email(monkeypatch) -> None:
+    # Without it, password reset links would only be printed to the log.
+    from django.core.exceptions import ImproperlyConfigured
+
+    monkeypatch.setenv("DJANGO_ALLOWED_HOSTS", "testserver")
+    monkeypatch.delenv("EMAIL_URL", raising=False)
+    sys.modules.pop("config.settings.production", None)
+    with pytest.raises(ImproperlyConfigured, match="EMAIL_URL"):
+        importlib.import_module("config.settings.production")

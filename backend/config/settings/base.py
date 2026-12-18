@@ -5,6 +5,7 @@ Everything secret or environment-specific comes from environment variables
 """
 
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 import environ
 from django.core.exceptions import ImproperlyConfigured
@@ -12,6 +13,14 @@ from django.core.exceptions import ImproperlyConfigured
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 env = environ.Env()
+
+
+def _redis_db(url: str, db: int) -> str:
+    """The same Redis server with another database number."""
+    parts = urlsplit(url)
+    return urlunsplit(parts._replace(path=f"/{db}"))
+
+
 # A local .env is optional and never committed; real environments set variables directly.
 environ.Env.read_env(BASE_DIR / ".env", overwrite=False)
 
@@ -108,12 +117,47 @@ REST_FRAMEWORK = {
         "rest_framework.permissions.IsAuthenticated",
     ],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    # Only the sign-in endpoints throttle (core.auth); counts live in CACHES.
+    # Failed logins per email and address are counted by core.auth.LoginFailures.
+    "DEFAULT_THROTTLE_RATES": {
+        # The whole factory may share one address, so this one is generous.
+        "auth_ip": "60/min",
+        # Password reset requests per email and address: caps the mail sent to one inbox.
+        "auth_email": "5/min",
+    },
+    # Caddy is the one proxy in front of Django: the client's address is the last
+    # one it adds to X-Forwarded-For. Anything before it was sent by the client.
+    "NUM_PROXIES": env.int("DJANGO_NUM_PROXIES", default=1),
 }
+
+# Shared by every web worker, so a throttle counts across all of them.
+# Its own Redis database: clear() empties the whole database, which must never
+# take the Celery queue (REDIS_URL) with it.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": env.str("CACHE_URL", default=_redis_db(env.str("REDIS_URL"), 1)),
+        "KEY_PREFIX": "cache",
+    }
+}
+
+# Shift leaders sign in on their phones; don't make them do it every week.
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 30
+# Password reset links expire after three days.
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24 * 3
+
+# EMAIL_URL as django-environ reads it: smtp+tls://user:password@host:587.
+# Without it, mail is printed to the log (development only; production requires it).
+vars().update(env.email_url("EMAIL_URL", default="consolemail://"))
+DEFAULT_FROM_EMAIL = env.str("DEFAULT_FROM_EMAIL", default="Fabrika <noreply@localhost>")
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "Factory platform API",
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    # Company.locale and User.language share one choice set: one enum in the schema.
+    "ENUM_NAME_OVERRIDES": {"LanguageEnum": "config.settings.base.LANGUAGES"},
 }
 
 # Celery: Redis as broker. Results are not needed yet.

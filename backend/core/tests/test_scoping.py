@@ -20,6 +20,13 @@ UNSCOPED_API_VIEWS = {
     "schema",  # OpenAPI document, no data
     "docs",  # Swagger UI, no data
     "current-company",  # returns request.user.company, tested in test_company.py
+    # Sign-in and the signed-in user's own record, tested in test_auth.py.
+    "auth-csrf",
+    "auth-login",
+    "auth-logout",
+    "auth-me",
+    "auth-password-reset",
+    "auth-password-reset-confirm",
 }
 
 # Models that are not business records of one company.
@@ -90,7 +97,9 @@ class TestQuerySet:
 
     def test_for_user_returns_nothing_without_a_company(self, company_a, django_user_model):
         Widget.objects.create(company=company_a, name="a")
-        nobody = django_user_model.objects.create_user("nobody", password="x", is_superuser=True)
+        nobody = django_user_model.objects.create_user(
+            "nobody@example.com", password="x", is_superuser=True
+        )
         assert Widget.objects.for_user(nobody).count() == 0
         assert Widget.objects.for_user(AnonymousUser()).count() == 0
 
@@ -141,6 +150,8 @@ class TestScopedViewSet:
         from rest_framework.test import APIClient
 
         client = APIClient()
-        client.force_authenticate(django_user_model.objects.create_user("nobody", password="x"))
+        client.force_authenticate(
+            django_user_model.objects.create_user("nobody@example.com", password="x")
+        )
         assert client.get("/widgets/").json() == []
         assert client.post("/widgets/", {"name": "x"}, format="json").status_code == 403

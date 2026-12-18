@@ -37,7 +37,9 @@ def test_current_company_returns_only_the_users_own(client_a, company_a, company
 
 def test_current_company_is_404_for_a_user_without_one(django_user_model) -> None:
     client = APIClient()
-    client.force_authenticate(django_user_model.objects.create_user("nobody", password="x"))
+    client.force_authenticate(
+        django_user_model.objects.create_user("nobody@example.com", password="x")
+    )
     assert client.get(reverse("current-company")).status_code == 404
 
 

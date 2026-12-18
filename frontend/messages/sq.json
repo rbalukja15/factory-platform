@@ -11,7 +11,9 @@
     "collapseSidebar": "Mbyll anësoren",
     "expandSidebar": "Hap anësoren",
     "darkMode": "Modaliteti i errët",
-    "lightMode": "Modaliteti i ndritshëm"
+    "lightMode": "Modaliteti i ndritshëm",
+    "logout": "Dil",
+    "account": "Llogaria"
   },
   "home": {
     "title": "Mirë se vini",
@@ -25,5 +27,43 @@
     "version": "Versioni",
     "emptyTitle": "Ende pa të dhëna prezence",
     "emptyDescription": "Hyrjet dhe daljet do të shfaqen këtu sapo terminali të lidhet me aplikacionin."
+  },
+  "roles": {
+    "owner": "Pronar",
+    "office": "Zyra",
+    "shift_leader": "Përgjegjës turni",
+    "admin": "Administrator"
+  },
+  "auth": {
+    "loginTitle": "Hyni",
+    "loginSubtitle": "Me email-in dhe fjalëkalimin e llogarisë suaj.",
+    "email": "Email",
+    "password": "Fjalëkalimi",
+    "showPassword": "Shfaq fjalëkalimin",
+    "hidePassword": "Fshih fjalëkalimin",
+    "login": "Hyr",
+    "loggingIn": "Duke hyrë…",
+    "wrongCredentials": "Email-i ose fjalëkalimi është gabim.",
+    "throttled": "Shumë përpjekje. Provoni përsëri pas një minute.",
+    "offline": "Serveri nuk përgjigjet. Kontrolloni internetin dhe provoni përsëri.",
+    "forgotLink": "Keni harruar fjalëkalimin?",
+    "forgotTitle": "Rivendosni fjalëkalimin",
+    "forgotSubtitle": "Shkruani email-in tuaj dhe do t'ju dërgojmë një lidhje për të zgjedhur një fjalëkalim të ri.",
+    "sendLink": "Dërgo lidhjen",
+    "sending": "Duke dërguar…",
+    "linkSent": "Nëse ka një llogari me këtë email, lidhja është dërguar. Kontrolloni email-in (edhe te spam). Nëse nuk vjen, kërkojini administratorit të ndryshojë fjalëkalimin.",
+    "backToLogin": "Kthehu te hyrja",
+    "resetTitle": "Zgjidhni një fjalëkalim të ri",
+    "resetSubtitle": "Të paktën 8 shkronja; jo vetëm numra dhe jo diçka shumë e zakonshme.",
+    "newPassword": "Fjalëkalimi i ri",
+    "savePassword": "Ruaj fjalëkalimin",
+    "saving": "Duke ruajtur…",
+    "passwordSaved": "Fjalëkalimi u ndryshua. Tani mund të hyni me të.",
+    "invalidLink": "Kjo lidhje nuk vlen më ose ka skaduar. Kërkoni një lidhje të re.",
+    "requestNewLink": "Kërko lidhje të re",
+    "genericError": "Diçka nuk shkoi. Provoni përsëri.",
+    "retry": "Provo përsëri",
+    "loading": "Duke ngarkuar…",
+    "logoutFailed": "Nuk dolët nga llogaria."
   }
 }
