@@ -21,6 +21,7 @@ npm run dev                # http://localhost:3000
 ```sh
 npm run lint
 npm run typecheck
+npm test                   # Vitest, src/**/*.test.ts
 npm run build
 ```
 

@@ -4,18 +4,12 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { ListRow, Pill } from '@rbalukja15/ui-components';
 import { api } from '@/lib/api/client';
-
-type Status =
-  | { state: 'checking' }
-  | { state: 'online'; sha: string }
-  // The server answered 503: it runs, but its database does not.
-  | { state: 'databaseDown'; sha: string }
-  | { state: 'offline' };
+import { toHealthStatus, type HealthStatus } from '@/lib/health';
 
 /** Server reachability and the deployed commit, from GET /api/health. */
 export default function ApiStatus() {
   const t = useTranslations('home');
-  const [status, setStatus] = useState<Status>({ state: 'checking' });
+  const [status, setStatus] = useState<HealthStatus>({ state: 'checking' });
 
   useEffect(() => {
     let cancelled = false;
@@ -23,11 +17,8 @@ export default function ApiStatus() {
     // card on "checking" for minutes; after 5 s it counts as offline.
     api
       .GET('/api/health', { signal: AbortSignal.timeout(5000) })
-      .then(({ data, error, response }) => {
-        if (cancelled) return;
-        if (data?.status === 'ok') setStatus({ state: 'online', sha: data.sha });
-        else if (response.status === 503 && error) setStatus({ state: 'databaseDown', sha: error.sha });
-        else setStatus({ state: 'offline' });
+      .then((result) => {
+        if (!cancelled) setStatus(toHealthStatus(result));
       })
       .catch(() => {
         if (!cancelled) setStatus({ state: 'offline' });
