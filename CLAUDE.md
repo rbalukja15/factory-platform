@@ -2,7 +2,7 @@
 
 Operations app for a plastics recycling factory in Albania (produces plastic crates and pipes), owned by Mario's father. Mario (senior full-stack engineer) builds and runs it.
 
-Read `docs/plan.md` for scope and phases, `docs/terminal.md` for the attendance terminal, and `docs/attendance-findings.md` for what real punch data looks like.
+Read `docs/plan.md` for scope and phases, `docs/spec.md` for the technical spec of phases 0 and 1, `docs/roadmap.md` for milestones and tickets (mirrored as GitHub milestones and issues), `docs/terminal.md` for the attendance terminal, and `docs/attendance-findings.md` for what real punch data looks like.
 
 ## Decisions made
 
