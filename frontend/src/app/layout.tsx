@@ -5,7 +5,6 @@ import { AppRouterCacheProvider } from '@mui/material-nextjs/v16-appRouter';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
 import AppShell from '@/components/AppShell';
-import ServiceWorker from '@/components/ServiceWorker';
 
 // The kit theme's one typeface. next/font downloads it at build time and serves
 // it from our own origin: no request to Google from the factory's Wi-Fi, and
@@ -28,7 +27,13 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#0F766E',
+  // The browser bar takes the colour of the kit's header (surface.card), so it
+  // reads as part of the app. It follows the system's light or dark setting;
+  // the in-app toggle can't reach it.
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#FFFFFF' },
+    { media: '(prefers-color-scheme: dark)', color: '#2A2723' },
+  ],
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
@@ -44,7 +49,6 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             <AppShell>{children}</AppShell>
           </NextIntlClientProvider>
         </AppRouterCacheProvider>
-        <ServiceWorker />
       </body>
     </html>
   );

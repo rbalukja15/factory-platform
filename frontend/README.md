@@ -39,4 +39,4 @@ cd ../frontend && npm run api:types                                             
 
 ## PWA
 
-`src/app/manifest.ts` (name follows the visitor's language), icons in `public/icons/` drawn from `public/logo/mark.svg`, and `public/sw.js`, a service worker that caches nothing yet and is registered only in production builds.
+`src/app/manifest.ts` (in Albanian: browsers fetch the manifest without cookies, so it can't follow the in-app language) and icons in `public/icons/`, drawn from `public/logo/mark.svg`. Chrome no longer needs a service worker to install an app, so there is none yet; it comes with offline support.
