@@ -10,6 +10,13 @@
 
 name: factory
 
+# Docker's default json-file logs have no size limit and would fill the disk.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 x-backend: &backend
   image: ${BACKEND_IMAGE:-factory-backend:local}
   build:
@@ -17,11 +24,13 @@ x-backend: &backend
     args:
       GIT_SHA: ${GIT_SHA:-unknown}
   restart: unless-stopped
+  logging: *logging
 
 services:
   caddy:
     image: caddy:2.11.9-alpine
     restart: unless-stopped
+    logging: *logging
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data  # certificates; losing it means re-issuing them
@@ -87,6 +96,7 @@ services:
     build:
       context: ../frontend
     restart: unless-stopped
+    logging: *logging
     expose:
       - "3000"
     environment:
@@ -97,6 +107,7 @@ services:
   db:
     image: postgres:16.16
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_USER: factory
       POSTGRES_DB: factory
@@ -112,6 +123,7 @@ services:
   redis:
     image: redis:8.12.2-alpine
     restart: unless-stopped
+    logging: *logging
     volumes:
       - redisdata:/data
     healthcheck:
