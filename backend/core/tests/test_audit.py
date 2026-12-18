@@ -74,6 +74,12 @@ class TestRecord:
         assert (nightly.actor, nightly.actor_label) == (None, "terminal backfill")
         assert (anonymous.actor, anonymous.actor_label) == (None, "system")
 
+    def test_a_long_job_name_is_cut_not_refused(self, company_a):
+        widget = Widget.objects.create(company=company_a, name="w")
+        entry = audit.record("j" * 300, "create", widget, reason="r")
+        entry.refresh_from_db()
+        assert entry.actor_label == "j" * 254
+
     def test_signed_out_user_is_not_an_actor(self, company_a):
         from django.contrib.auth.models import AnonymousUser
 
@@ -302,7 +308,7 @@ class TestReadEndpoint:
         response = client.get(audit_url(company_a))
 
         assert response.status_code == 200
-        body = response.json()
+        body = response.json()["results"]
         assert [e["id"] for e in body] == [str(second.pk), str(first.pk)]
         assert body[0] == {
             "id": str(second.pk),
@@ -327,7 +333,7 @@ class TestReadEndpoint:
         audit.record(theirs, "update", company_b, reason="theirs")
         client = APIClient()
         client.force_authenticate(make_user(Role.ADMIN))
-        assert client.get(audit_url(company_b)).json() == []
+        assert client.get(audit_url(company_b)).json()["results"] == []
 
     def test_needs_the_capability_for_that_kind_of_record(self, make_user, company_a):
         audit.record(make_user(Role.ADMIN), "update", company_a, reason="r")
@@ -346,6 +352,29 @@ class TestReadEndpoint:
         # Not a model, or a model whose history has no reader yet.
         assert client.get(f"{base}?object_type=nope.nope&object_id=1").status_code == 400
         assert client.get(f"{base}?object_type=scoping_app.widget&object_id=1").status_code == 400
+
+    def test_is_paged(self, make_user, company_a):
+        admin = make_user(Role.ADMIN)
+        for n in range(55):
+            audit.record(admin, "update", company_a, reason=f"r{n}")
+        client = APIClient()
+        client.force_authenticate(admin)
+        first = client.get(audit_url(company_a)).json()
+        assert (first["count"], len(first["results"])) == (55, 50)
+        assert first["results"][0]["reason"] == "r54"
+        assert [e["reason"] for e in client.get(first["next"]).json()["results"]] == [
+            f"r{n}" for n in range(4, -1, -1)
+        ]
+
+    def test_uuid_ids_match_in_any_case(self, make_user, company_a):
+        audit.record(make_user(Role.ADMIN), "update", company_a, reason="r")
+        client = APIClient()
+        client.force_authenticate(make_user(Role.ADMIN, email="admin2@example.com"))
+        base = f"{reverse('audit-log')}?object_type=core.company&object_id="
+        response = client.get(base + str(company_a.pk).upper())
+        assert [e["reason"] for e in response.json()["results"]] == ["r"]
+        # Not a UUID, for a model whose ids are: an error, not an empty history.
+        assert client.get(base + "not-a-uuid").status_code == 400
 
     def test_entries_cannot_be_written_through_the_api(self, make_user, company_a):
         entry = audit.record(make_user(Role.ADMIN), "update", company_a, reason="r")
