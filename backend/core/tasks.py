@@ -35,7 +35,8 @@ _RESET_EMAIL = {
 }
 
 
-@shared_task
+# A mail server that is briefly down gets three more tries; resending is safe.
+@shared_task(autoretry_for=(OSError,), retry_backoff=True, max_retries=3)
 def send_password_reset_email(user_id: int, site_url: str) -> None:
     """Email a one-time reset link to the app's /reset-password page.
 

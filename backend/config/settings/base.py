@@ -5,6 +5,7 @@ Everything secret or environment-specific comes from environment variables
 """
 
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 import environ
 from django.core.exceptions import ImproperlyConfigured
@@ -12,6 +13,14 @@ from django.core.exceptions import ImproperlyConfigured
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 env = environ.Env()
+
+
+def _redis_db(url: str, db: int) -> str:
+    """The same Redis server with another database number."""
+    parts = urlsplit(url)
+    return urlunsplit(parts._replace(path=f"/{db}"))
+
+
 # A local .env is optional and never committed; real environments set variables directly.
 environ.Env.read_env(BASE_DIR / ".env", overwrite=False)
 
@@ -122,10 +131,12 @@ REST_FRAMEWORK = {
 }
 
 # Shared by every web worker, so a throttle counts across all of them.
+# Its own Redis database: clear() empties the whole database, which must never
+# take the Celery queue (REDIS_URL) with it.
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.redis.RedisCache",
-        "LOCATION": env.str("REDIS_URL"),
+        "LOCATION": env.str("CACHE_URL", default=_redis_db(env.str("REDIS_URL"), 1)),
         "KEY_PREFIX": "cache",
     }
 }

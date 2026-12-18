@@ -132,6 +132,14 @@ class TestAdminLogin:
         assert statuses[5] == 429
         assert self._post(client, PASSWORD).status_code == 429
 
+    def test_a_signed_in_user_cannot_skip_the_admin_lock(
+        self, client, django_user_model, make_user
+    ):
+        django_user_model.objects.create_superuser("mario@example.com", password=PASSWORD)
+        client.force_login(make_user(Role.SHIFT_LEADER))
+        statuses = [self._post(client, "nope").status_code for _ in range(6)]
+        assert statuses[5] == 429
+
 
 class TestLogoutAndMe:
     def test_logout_ends_the_session(self, csrf_client, make_user):

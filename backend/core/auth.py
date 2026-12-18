@@ -131,7 +131,9 @@ def admin_login(request: HttpRequest, extra_context=None) -> HttpResponse:
     if failures.blocked() or not AuthIPThrottle().allow_request(request, None):  # type: ignore[arg-type]
         return HttpResponse(TOO_MANY_ATTEMPTS, status=429, content_type="text/plain; charset=utf-8")
     response = admin.site.login(request, extra_context)
-    if request.user.is_authenticated:
+    # Judged by the answer, not request.user: a signed-in app user posting wrong
+    # admin passwords stays authenticated. Success is the redirect to `next`.
+    if response.status_code == 302:
         failures.clear()
     else:
         failures.record()

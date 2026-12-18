@@ -55,7 +55,7 @@ Every business model inherits `core.models.CompanyScopedModel` (company FK, UUID
 
 ## Users, roles and login
 
-Users sign in with their email (case-insensitive) and have one company and one role: `owner`, `office`, `shift_leader` or `admin`. `createsuperuser` asks for an email and makes an admin; give it a company in the admin, then create the other users there (role, company, and a password or "Reset password" later). `is_staff` only opens the Django admin; what someone may do in the app comes from their role.
+Users sign in with their email (case-insensitive) and have one company and one role: `owner`, `office`, `shift_leader` or `admin`. Migration `0003` gives users without a unique email `<username>@users.invalid`, which can't receive a reset link: fix those in the admin. `createsuperuser` asks for an email and makes an admin; give it a company in the admin, then create the other users there (role, company, and a password or "Reset password" later). `is_staff` only opens the Django admin; what someone may do in the app comes from their role.
 
 What each role may do is the spec section 9 table, in `core/permissions.py` as capabilities. A view asks for a capability, never a role: `permission_classes = (IsAuthenticated, can(read=Capability.VIEW_PAY_RULES, write=Capability.EDIT_PAY_RULES))`. `/api/v1/auth/me/` sends the user's capabilities so the app hides what they can't open. When you add an endpoint, add it to `ENDPOINTS` in `core/tests/test_auth.py` with the roles that may reach it.
 
