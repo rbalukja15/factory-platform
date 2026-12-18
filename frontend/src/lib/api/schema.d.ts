@@ -107,8 +107,9 @@ export interface paths {
         /**
          * @description Emails a reset link if an active account has this address.
          *
-         *     Always 204, and the email goes out from the worker, so the answer and its
-         *     timing don't tell whether the address has an account.
+         *     Always 204, and the email goes out from the worker, so the answer is the
+         *     same whether the address has an account; the timing differs only by one
+         *     queue write.
          */
         post: operations["v1_auth_password_reset_create"];
         delete?: never;
