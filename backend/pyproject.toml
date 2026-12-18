@@ -25,9 +25,9 @@ dev = [
 package = false
 
 [tool.pytest.ini_options]
-DJANGO_SETTINGS_MODULE = "config.settings.test"
 python_files = ["test_*.py"]
-addopts = "--strict-markers"
+# --ds beats the DJANGO_SETTINGS_MODULE env var that compose sets; the ini key does not.
+addopts = "--strict-markers --ds=config.settings.test"
 
 [tool.ruff]
 target-version = "py313"
