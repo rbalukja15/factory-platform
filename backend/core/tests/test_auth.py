@@ -1,6 +1,7 @@
 """Session login, logout, me and password reset (M1-2)."""
 
 import re
+import uuid
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -311,19 +312,23 @@ class TestPasswordReset:
 
 # Every endpoint in the app so far, and which roles get through. Grows with each app.
 ENDPOINTS = [
-    # (url name, method, allowed roles; None = anyone, even signed out)
-    ("auth-csrf", "get", None),
-    ("auth-me", "get", set(Role)),
-    ("current-company", "get", set(Role)),
+    # (url name, method, allowed roles; None = anyone, even signed out, query string)
+    ("auth-csrf", "get", None, ""),
+    ("auth-me", "get", set(Role), ""),
+    ("current-company", "get", set(Role), ""),
+    # History of users and companies: settings, so admins only. Other kinds of
+    # record get their reader in core.audit.READ_CAPABILITY.
+    ("audit-log", "get", {Role.ADMIN}, f"?object_type=core.company&object_id={uuid.uuid4()}"),
+    ("audit-log", "get", {Role.ADMIN}, "?object_type=core.user&object_id=1"),
 ]
 
 
-@pytest.mark.parametrize(("name", "method", "allowed"), ENDPOINTS)
+@pytest.mark.parametrize(("name", "method", "allowed", "query"), ENDPOINTS)
 @pytest.mark.parametrize("role", [None, *Role])
-def test_each_role_reaches_only_what_it_may(make_user, name, method, allowed, role) -> None:
+def test_each_role_reaches_only_what_it_may(make_user, name, method, allowed, query, role) -> None:
     client = APIClient()
     if role is not None:
         client.force_authenticate(make_user(role))
-    response = getattr(client, method)(reverse(name))
+    response = getattr(client, method)(reverse(name) + query)
     may = allowed is None or (role is not None and role in allowed)
     assert (response.status_code < 400) == may, (name, role, response.status_code)

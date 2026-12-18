@@ -1,16 +1,23 @@
 import logging
 
+from django.apps import apps
 from django.conf import settings
+from django.contrib.contenttypes.models import ContentType
 from django.db import connection, transaction
-from drf_spectacular.utils import extend_schema, inline_serializer
+from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
 from rest_framework import serializers, status
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
-from rest_framework.exceptions import NotFound
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
+from rest_framework.generics import ListAPIView
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from .serializers import CompanySerializer
+from . import audit
+from .models import AuditLog
+from .permissions import has_capability
+from .scoping import CompanyScopedMixin
+from .serializers import AuditLogSerializer, CompanySerializer
 
 logger = logging.getLogger(__name__)
 
@@ -68,3 +75,38 @@ def current_company(request: Request) -> Response:
     if company is None:
         raise NotFound("This user is not assigned to a company.")
     return Response(CompanySerializer(company).data)
+
+
+@extend_schema(
+    parameters=[
+        OpenApiParameter(
+            "object_type", str, required=True, description="Model label, e.g. `core.company`."
+        ),
+        OpenApiParameter("object_id", str, required=True),
+    ]
+)
+class AuditLogView(CompanyScopedMixin, ListAPIView):
+    """The history of one record, newest first (spec section 10: `audit/?object=`).
+
+    Read only: entries are written by `core.audit.record()` and never change.
+    Who may read a record's history depends on its kind (`core.audit.READ_CAPABILITY`).
+    """
+
+    serializer_class = AuditLogSerializer
+    queryset = AuditLog.objects.select_related("object_type")
+    pagination_class = None
+
+    def get_queryset(self):
+        object_type = self.request.query_params.get("object_type", "")
+        object_id = self.request.query_params.get("object_id", "")
+        if not object_type or not object_id:
+            raise ValidationError({"detail": "object_type and object_id are required."})
+        if len(object_id) > AuditLog._meta.get_field("object_id").max_length:
+            raise ValidationError({"object_id": "Too long."})
+        capability = audit.READ_CAPABILITY.get(object_type.lower())
+        if capability is None:
+            raise ValidationError({"object_type": "No history is kept for this kind of record."})
+        if not has_capability(self.request.user, capability):
+            raise PermissionDenied()
+        content_type = ContentType.objects.get_for_model(apps.get_model(object_type))
+        return super().get_queryset().filter(object_type=content_type, object_id=object_id)

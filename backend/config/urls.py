@@ -11,7 +11,7 @@ from core.auth import (
     PasswordResetView,
     admin_login,
 )
-from core.views import current_company, health
+from core.views import AuditLogView, current_company, health
 
 urlpatterns = [
     # Before admin.site.urls, so it replaces the admin's own login view.
@@ -22,6 +22,7 @@ urlpatterns = [
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
     # Versioned endpoints go under api/v1/ as the apps arrive (spec section 10).
     path("api/v1/company/", current_company, name="current-company"),
+    path("api/v1/audit/", AuditLogView.as_view(), name="audit-log"),
     path("api/v1/auth/csrf/", CsrfView.as_view(), name="auth-csrf"),
     path("api/v1/auth/login/", LoginView.as_view(), name="auth-login"),
     path("api/v1/auth/logout/", LogoutView.as_view(), name="auth-logout"),

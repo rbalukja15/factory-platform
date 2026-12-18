@@ -177,7 +177,7 @@ Shift leaders are linked to the employees they lead through a simple team assign
 - `timesheets/month?month=` (grid), `timesheets/month/export?month=`
 - `pay-runs/`, `pay-runs/{id}/calculate`, `/review`, `/approve`, `/lock`, `/compare`, `/export`
 - `settings/shift-templates`, `settings/detection`, `settings/pay-rules`
-- `audit/?object=`
+- `audit/?object_type=&object_id=` (one record's history)
 
 OpenAPI schema generated with drf-spectacular; the frontend client is generated from it.
 
