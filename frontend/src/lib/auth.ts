@@ -15,9 +15,18 @@ export function isPublicPath(pathname: string): boolean {
  * or `?next=https://…` would otherwise send a fresh session somewhere else.
  */
 export function safeNext(value: string | null | undefined): string {
-  if (!value || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return '/';
-  if (isPublicPath(value.split(/[?#]/)[0])) return '/';
-  return value;
+  if (!value || !value.startsWith('/')) return '/';
+  // Resolve it as the browser will (which drops tabs and newlines, so
+  // `/\t/evil.example` becomes `//evil.example`) and keep it only if it stays here.
+  const base = 'http://same.invalid';
+  let url: URL;
+  try {
+    url = new URL(value, base);
+  } catch {
+    return '/';
+  }
+  if (url.origin !== base || isPublicPath(url.pathname)) return '/';
+  return url.pathname + url.search + url.hash;
 }
 
 /** The login URL that brings the user back to `pathname` afterwards. */

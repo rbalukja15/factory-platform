@@ -66,7 +66,8 @@ class AuthIPThrottle(AnonRateThrottle):
 
 
 class AuthEmailThrottle(SimpleRateThrottle):
-    """Per email address, for password reset requests: a cap on emails sent to one inbox."""
+    """Reset requests per email and client address: caps the mail one sender can
+    send to an inbox, without letting anyone block a colleague's own reset."""
 
     scope = "auth_email"
 
@@ -74,7 +75,8 @@ class AuthEmailThrottle(SimpleRateThrottle):
         email = request.data.get("email") if hasattr(request.data, "get") else None
         if not isinstance(email, str) or not email.strip():
             return None
-        return self.cache_format % {"scope": self.scope, "ident": email.strip().lower()}
+        ident = f"{email.strip().lower()}|{self.get_ident(request)}"
+        return self.cache_format % {"scope": self.scope, "ident": ident}
 
 
 class LoginFailures:

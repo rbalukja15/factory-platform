@@ -113,7 +113,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         # The whole factory may share one address, so this one is generous.
         "auth_ip": "30/min",
-        # Password reset requests per email: caps the mail sent to one inbox.
+        # Password reset requests per email and address: caps the mail sent to one inbox.
         "auth_email": "5/min",
     },
     # Caddy is the one proxy in front of Django: the client's address is the last

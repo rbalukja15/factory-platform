@@ -232,6 +232,20 @@ class TestPasswordReset:
         )
         assert "password" in mail.outbox[0].subject.lower()
 
+    def test_reset_requests_are_capped_per_sender_not_for_everyone(self, make_user):
+        make_user(email="ana@example.com")
+
+        def ask(address: str) -> int:
+            return (
+                APIClient(REMOTE_ADDR=address)
+                .post(reverse("auth-password-reset"), {"email": "ana@example.com"}, format="json")
+                .status_code
+            )
+
+        assert [ask("203.0.113.9") for _ in range(6)] == [204] * 5 + [429]
+        # Ana asking from her own phone is not held back by someone else's requests.
+        assert ask("198.51.100.7") == 204
+
     def test_reset_answers_the_same_when_the_queue_is_down(
         self, csrf_client, make_user, monkeypatch
     ):

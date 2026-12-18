@@ -7,7 +7,17 @@ describe('safeNext', () => {
   });
 
   it('refuses anything that leaves the site', () => {
-    for (const value of ['//evil.example', '/\\evil.example', 'https://evil.example', 'evil', '', null, undefined]) {
+    for (const value of [
+      '//evil.example',
+      '/\\evil.example',
+      '/\t/evil.example',
+      '/\n/evil.example',
+      'https://evil.example',
+      'evil',
+      '',
+      null,
+      undefined,
+    ]) {
       expect(safeNext(value)).toBe('/');
     }
   });

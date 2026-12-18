@@ -31,7 +31,8 @@ def usernames_from_emails(apps, schema_editor):
     """Going back: the email (unique) becomes the username again."""
     User = apps.get_model("core", "User")
     for user in User.objects.all():
-        user.username = user.email[:150]
+        # Usernames hold 150 characters; a longer email keeps its pk to stay unique.
+        user.username = user.email if len(user.email) <= 150 else f"{user.email[:130]}-{user.pk}"
         user.save(update_fields=["username"])
 
 
