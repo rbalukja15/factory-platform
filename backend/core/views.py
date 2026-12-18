@@ -1,0 +1,46 @@
+from django.conf import settings
+from django.db import connection
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers, status
+from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.permissions import AllowAny
+from rest_framework.request import Request
+from rest_framework.response import Response
+
+
+def _database_ok() -> bool:
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+    except Exception:
+        return False
+    return True
+
+
+@extend_schema(
+    responses={
+        200: inline_serializer(
+            name="Health",
+            fields={
+                "status": serializers.CharField(),
+                "sha": serializers.CharField(),
+                "database": serializers.CharField(),
+            },
+        ),
+    },
+)
+@api_view(["GET"])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def health(request: Request) -> Response:
+    """Liveness for Caddy, the uptime check and deploys: reports the running commit."""
+    db_ok = _database_ok()
+    return Response(
+        {
+            "status": "ok" if db_ok else "error",
+            "sha": settings.GIT_SHA,
+            "database": "ok" if db_ok else "unavailable",
+        },
+        status=status.HTTP_200_OK if db_ok else status.HTTP_503_SERVICE_UNAVAILABLE,
+    )
