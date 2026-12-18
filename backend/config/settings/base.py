@@ -142,6 +142,8 @@ CELERY_TASK_IGNORE_RESULT = True
 CELERY_TIMEZONE = "UTC"
 # A task running when its worker dies is run again: every task must be safe to repeat.
 CELERY_TASK_ACKS_LATE = True
+# Redis re-delivers an unacknowledged task after this long; keep it above the slowest job.
+CELERY_BROKER_TRANSPORT_OPTIONS = {"visibility_timeout": 6 * 3600}
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 # Scheduled jobs (nightly terminal backfill, daily exception summary) are added here.
