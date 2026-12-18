@@ -1,3 +1,5 @@
+import type { components } from '@/lib/api/schema';
+
 export type HealthStatus =
   | { state: 'checking' }
   | { state: 'online'; sha: string }
@@ -5,7 +7,8 @@ export type HealthStatus =
   | { state: 'databaseDown'; sha: string }
   | { state: 'offline' };
 
-type HealthBody = { status: string; sha: string; database: string };
+// Generated from the backend's schema, so a change to the body fails the type check.
+type HealthBody = components['schemas']['Health'];
 
 function isHealthBody(value: unknown): value is HealthBody {
   return typeof value === 'object' && value !== null && typeof (value as HealthBody).sha === 'string';
