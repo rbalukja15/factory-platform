@@ -48,6 +48,14 @@ def test_schema_is_served(client: APIClient) -> None:
     assert "/api/health" in response.json()["paths"]
 
 
+def test_schema_documents_the_database_down_answer(client: APIClient) -> None:
+    response = client.get("/api/schema/", HTTP_ACCEPT="application/vnd.oai.openapi+json")
+
+    responses = response.json()["paths"]["/api/health"]["get"]["responses"]
+    assert sorted(responses) == ["200", "503"]
+    assert responses["503"]["content"] == responses["200"]["content"]
+
+
 def test_celery_ping_task_runs() -> None:
     assert ping.delay().get(timeout=5) == "pong"
 
