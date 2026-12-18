@@ -171,13 +171,14 @@ Celery beat task per device: ISAPI AcsEvent search over the last 48 h, pages of 
 - Events missed by push (simulated by disabling push) are filled
 - Result visible on the health page
 
-### M2-7 Historical import
+### M2-7 Import punches from 1 January
 Labels: backend, data
-Management command to import past events from the terminal (as far back as it stores) or from a punches CSV produced by `tools/check_hikvision.py`.
+Counting starts on 1 January 2027. Management command that pulls every event from 1 January onwards from the terminal (ISAPI AcsEvent), or imports a punches CSV produced by `tools/check_hikvision.py`, so nothing is lost if the app goes live later in the month. No older history is imported.
 
 **Acceptance criteria**
 - Import is idempotent and marks events as `manual_import`
-- History is available for testing detection on real data in production only
+- All punches since 1 January are in the app, checked against a count on the terminal
+- Until the backfill job runs, export a monthly safety copy with `tools/check_hikvision.py` (kept outside the repo) so the terminal's limited event memory cannot lose January
 
 ### M2-8 Switch the terminal to live push
 Labels: infra, needs-input
