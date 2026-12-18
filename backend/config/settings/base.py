@@ -96,6 +96,7 @@ DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
 # Fail fast (and let /api/health answer 503) when the database host is unreachable.
 DATABASES["default"].setdefault("OPTIONS", {})["connect_timeout"] = 3
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+AUTH_USER_MODEL = "core.User"
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
