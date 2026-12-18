@@ -25,6 +25,39 @@ paths:
               schema:
                 $ref: '#/components/schemas/Health'
           description: ''
+  /api/v1/audit/:
+    get:
+      operationId: v1_audit_list
+      description: |-
+        The history of one record, newest first (spec section 10: `audit/?object=`).
+
+        Read only: entries are written by `core.audit.record()` and never change.
+        Who may read a record's history depends on its kind (`core.audit.READ_CAPABILITY`).
+      parameters:
+      - in: query
+        name: object_id
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: object_type
+        schema:
+          type: string
+        description: Model label, e.g. `core.company`.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuditLog'
+          description: ''
   /api/v1/auth/csrf/:
     get:
       operationId: v1_auth_csrf_retrieve
@@ -197,6 +230,61 @@ paths:
           description: ''
 components:
   schemas:
+    AuditLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        action:
+          type: string
+          readOnly: true
+        actor:
+          type: integer
+          readOnly: true
+          nullable: true
+        actor_label:
+          type: string
+          readOnly: true
+          title: Actor
+        object_type:
+          type: string
+          description: The model label, e.g. `people.employee`.
+          readOnly: true
+        object_id:
+          type: string
+          readOnly: true
+          title: Id objekti
+        object_repr:
+          type: string
+          readOnly: true
+          title: Object
+        before:
+          readOnly: true
+          nullable: true
+        after:
+          readOnly: true
+          nullable: true
+        reason:
+          type: string
+          readOnly: true
+      required:
+      - action
+      - actor
+      - actor_label
+      - after
+      - before
+      - created_at
+      - id
+      - object_id
+      - object_repr
+      - object_type
+      - reason
     CapabilitiesEnum:
       enum:
       - view_timesheets

@@ -1,7 +1,7 @@
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from .models import Company, User
+from .models import AuditLog, Company, User
 from .permissions import Capability, capabilities_of
 
 
@@ -53,3 +53,28 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
     uid = serializers.CharField()
     token = serializers.CharField()
     new_password = serializers.CharField(trim_whitespace=False, style={"input_type": "password"})
+
+
+class AuditLogSerializer(serializers.ModelSerializer):
+    object_type = serializers.SerializerMethodField()
+
+    class Meta:
+        model = AuditLog
+        fields = (
+            "id",
+            "created_at",
+            "action",
+            "actor",
+            "actor_label",
+            "object_type",
+            "object_id",
+            "object_repr",
+            "before",
+            "after",
+            "reason",
+        )
+        read_only_fields = fields
+
+    def get_object_type(self, entry) -> str:
+        """The model label, e.g. `people.employee`."""
+        return f"{entry.object_type.app_label}.{entry.object_type.model}"

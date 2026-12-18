@@ -187,3 +187,101 @@ class User(AbstractUser):
         # Also covers writes that skip full_clean() (shell, scripts, the API).
         self.email = EmailUserManager.normalize_email(self.email)
         super().save(*args, **kwargs)
+
+
+class AuditAction(models.TextChoices):
+    """What a write did. Add a value here when a new kind of write needs one."""
+
+    CREATE = "create", _("create")
+    UPDATE = "update", _("update")
+    DELETE = "delete", _("delete")
+    CORRECT = "correct", _("correct")
+    RESOLVE = "resolve", _("resolve")
+    APPROVE = "approve", _("approve")
+    REJECT = "reject", _("reject")
+    LOCK = "lock", _("lock")
+
+
+class AuditLogImmutableError(Exception):
+    """Audit entries are written once and never changed or deleted."""
+
+
+class AuditLogQuerySet(CompanyQuerySet):
+    def update(self, **kwargs):
+        raise AuditLogImmutableError("Audit entries cannot be changed.")
+
+    def bulk_update(self, objs, fields, batch_size=None):
+        raise AuditLogImmutableError("Audit entries cannot be changed.")
+
+    def delete(self):
+        raise AuditLogImmutableError("Audit entries cannot be deleted.")
+
+    delete.queryset_only = True  # type: ignore[attr-defined]
+
+
+class AuditLog(CompanyScopedModel):
+    """Who changed which record, from what to what, and why (spec section 3.1).
+
+    Written only through `core.audit.record()`, inside the same transaction as
+    the write it describes. Never changed or deleted: the model, its queryset
+    and a database trigger (migration 0004) all refuse.
+    """
+
+    # Null only for changes that belong to no company (a user who has none yet,
+    # changed by an admin who has none either); those show in the Django admin only.
+    company = models.ForeignKey(  # type: ignore[assignment]
+        Company,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("company"),
+    )
+    updated_at = None  # type: ignore[assignment]  # entries never change
+
+    # Null for a system job (terminal backfill, shift detection); actor_label names it.
+    actor = models.ForeignKey(
+        django_settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name=_("actor"),
+    )
+    # The actor's email at the time, or the name of the system job.
+    actor_label = models.CharField(_("actor"), max_length=254)
+    action = models.CharField(_("action"), max_length=32)
+    object_type = models.ForeignKey(
+        "contenttypes.ContentType",
+        on_delete=models.PROTECT,
+        related_name="+",
+        verbose_name=_("object type"),
+    )
+    object_id = models.CharField(_("object id"), max_length=64)
+    object_repr = models.CharField(_("object"), max_length=200)
+    before = models.JSONField(_("before"), null=True, blank=True)
+    after = models.JSONField(_("after"), null=True, blank=True)
+    reason = models.TextField(_("reason"))
+
+    objects = AuditLogQuerySet.as_manager()  # type: ignore[misc]
+
+    class Meta:
+        verbose_name = _("audit entry")
+        verbose_name_plural = _("audit log")
+        ordering = ("-created_at",)
+        indexes = [  # noqa: RUF012
+            models.Index(
+                fields=("object_type", "object_id", "-created_at"), name="core_audit_object_idx"
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.action} {self.object_repr} ({self.actor_label})"
+
+    def save(self, *args, **kwargs) -> None:
+        if not self._state.adding:
+            raise AuditLogImmutableError("Audit entries cannot be changed.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise AuditLogImmutableError("Audit entries cannot be deleted.")
