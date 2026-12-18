@@ -51,6 +51,7 @@ python_version = "3.13"
 plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
 ignore_missing_imports = true
 warn_unused_ignores = true
+# shortcut: untyped bodies unchecked; set check_untyped_defs = true once the attendance app lands.
 check_untyped_defs = false
 exclude = ["/migrations/"]
 

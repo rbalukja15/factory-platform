@@ -51,8 +51,9 @@ updates:
       - dependency-name: node
         update-types: [version-update:semver-major]
 
+  # backend/compose.yaml is the dev loop; it pins the same images.
   - package-ecosystem: docker-compose
-    directory: /infra
+    directories: [/infra, /backend]
     schedule:
       interval: weekly
     ignore:
