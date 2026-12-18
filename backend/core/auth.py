@@ -6,6 +6,7 @@ the `X-CSRFToken` header on every POST, PATCH and DELETE, login included.
 """
 
 import hashlib
+import ipaddress
 import logging
 
 from django.contrib import admin
@@ -56,7 +57,25 @@ class SignedOutView(APIView):
             SessionAuthentication().enforce_csrf(request)
 
 
-class AuthIPThrottle(AnonRateThrottle):
+class ClientNetworkMixin:
+    """The client for throttling: its address, or its /64 for IPv6.
+
+    One IPv6 customer owns a whole /64 and could start a fresh count from each
+    address in it.
+    """
+
+    def get_ident(self, request):
+        ident = super().get_ident(request)
+        try:
+            address = ipaddress.ip_address(ident)
+        except ValueError:
+            return ident
+        if address.version == 6:
+            return str(ipaddress.ip_network(f"{address}/64", strict=False))
+        return ident
+
+
+class AuthIPThrottle(ClientNetworkMixin, AnonRateThrottle):
     """Per client address, for everyone (AnonRateThrottle skips signed-in users)."""
 
     scope = "auth_ip"
@@ -65,7 +84,7 @@ class AuthIPThrottle(AnonRateThrottle):
         return self.cache_format % {"scope": self.scope, "ident": self.get_ident(request)}
 
 
-class AuthEmailThrottle(SimpleRateThrottle):
+class AuthEmailThrottle(ClientNetworkMixin, SimpleRateThrottle):
     """Reset requests per email and client address: caps the mail one sender can
     send to an inbox, without letting anyone block a colleague's own reset."""
 
@@ -98,7 +117,7 @@ class LoginFailures:
 
     def __init__(self, request: HttpRequest, email: str) -> None:
         # get_ident reads only request.META, which a plain Django request has too.
-        ident = AuthIPThrottle().get_ident(request)  # type: ignore[arg-type]
+        ident = AuthIPThrottle().get_ident(request)
         digest = hashlib.sha256(f"{email.strip().lower()}|{ident}".encode()).hexdigest()
         self.key = f"auth:login-failures:{digest}"
 

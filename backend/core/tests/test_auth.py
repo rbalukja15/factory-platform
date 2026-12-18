@@ -92,6 +92,17 @@ class TestLogin:
             client = APIClient(enforce_csrf_checks=True)
             assert login(client, "ana@example.com").status_code == 200
 
+    def test_one_ipv6_network_counts_as_one_client(self, make_user):
+        # An IPv6 customer owns a whole /64 and could start fresh from each address.
+        make_user(email="ana@example.com")
+        for n in range(5):
+            client = APIClient(enforce_csrf_checks=True, REMOTE_ADDR=f"2001:db8:1:2::{n + 1:x}")
+            assert login(client, "ana@example.com", "nope").status_code == 400
+        same_net = APIClient(enforce_csrf_checks=True, REMOTE_ADDR="2001:db8:1:2:ffff::9")
+        assert login(same_net, "ana@example.com").status_code == 429
+        other_net = APIClient(enforce_csrf_checks=True, REMOTE_ADDR="2001:db8:1:3::1")
+        assert login(other_net, "ana@example.com").status_code == 200
+
     def test_per_address_limit_reads_the_address_caddy_adds(self):
         # Caddy appends the client's address to X-Forwarded-For (NUM_PROXIES=1).
         client = APIClient()
