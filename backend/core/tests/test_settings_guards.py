@@ -7,7 +7,7 @@ from django.conf import settings
 
 def test_empty_secret_key_refuses_to_start() -> None:
     env = {**os.environ, "DJANGO_SECRET_KEY": " "}
-    result = subprocess.run(  # noqa: S603
+    result = subprocess.run(
         [sys.executable, "-c", "import config.settings.base"],
         cwd=settings.BASE_DIR,
         env=env,
