@@ -1,3 +1,5 @@
+import time
+
 import pytest
 from django.db import connection
 from django.test import override_settings
@@ -48,3 +50,19 @@ def test_schema_is_served(client: APIClient) -> None:
 
 def test_celery_ping_task_runs() -> None:
     assert ping.delay().get(timeout=5) == "pong"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_health_gives_up_on_a_stalled_database(client: APIClient) -> None:
+    # Turn the probe into a query that outlasts the check's 3 s statement timeout.
+    def stall(execute, sql, params, many, context):
+        if sql == "SELECT 1":
+            sql = "SELECT pg_sleep(10)"
+        return execute(sql, params, many, context)
+
+    started = time.monotonic()
+    with connection.execute_wrapper(stall):
+        response = client.get("/api/health")
+
+    assert response.status_code == 503
+    assert time.monotonic() - started < 6
