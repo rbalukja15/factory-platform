@@ -14,8 +14,10 @@ export default function ApiStatus() {
 
   useEffect(() => {
     let cancelled = false;
+    // A server that takes the connection but never answers would leave the
+    // card on "checking" for minutes; after 5 s it counts as offline.
     api
-      .GET('/api/health')
+      .GET('/api/health', { signal: AbortSignal.timeout(5000) })
       .then(({ data }) => {
         if (!cancelled) setStatus(data?.status === 'ok' ? { state: 'online', sha: data.sha } : { state: 'offline' });
       })
