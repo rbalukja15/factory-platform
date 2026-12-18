@@ -11,3 +11,6 @@ STORAGES = {
 }
 # WhiteNoise only serves collected files; none exist in tests.
 STATIC_ROOT = None
+
+# A throwaway company-scoped model and viewset for core/tests/test_scoping.py.
+INSTALLED_APPS = [*INSTALLED_APPS, "core.tests.scoping_app"]  # noqa: F405

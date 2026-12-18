@@ -25,8 +25,55 @@ paths:
               schema:
                 $ref: '#/components/schemas/Health'
           description: ''
+  /api/v1/company/:
+    get:
+      operationId: v1_company_retrieve
+      description: |-
+        The signed-in user's company: name, time zone and language for the app shell.
+
+        There is no list or lookup by id: a user can only ever reach their own company.
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Company'
+          description: ''
 components:
   schemas:
+    Company:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+          title: Emër
+        nipt:
+          type: string
+          readOnly: true
+        timezone:
+          type: string
+          readOnly: true
+          title: Time zone
+        locale:
+          allOf:
+          - $ref: '#/components/schemas/LocaleEnum'
+          readOnly: true
+          title: Language
+      required:
+      - id
+      - locale
+      - name
+      - nipt
+      - timezone
     Health:
       type: object
       properties:
@@ -40,3 +87,16 @@ components:
       - database
       - sha
       - status
+    LocaleEnum:
+      enum:
+      - sq
+      - en
+      type: string
+      description: |-
+        * `sq` - Shqip
+        * `en` - English
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid

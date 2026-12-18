@@ -5,9 +5,12 @@ from django.db import connection, transaction
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers, status
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
+from rest_framework.exceptions import NotFound
 from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
+
+from .serializers import CompanySerializer
 
 logger = logging.getLogger(__name__)
 
@@ -52,3 +55,16 @@ def health(request: Request) -> Response:
         },
         status=status.HTTP_200_OK if db_ok else status.HTTP_503_SERVICE_UNAVAILABLE,
     )
+
+
+@extend_schema(responses={200: CompanySerializer})
+@api_view(["GET"])
+def current_company(request: Request) -> Response:
+    """The signed-in user's company: name, time zone and language for the app shell.
+
+    There is no list or lookup by id: a user can only ever reach their own company.
+    """
+    company = request.user.company  # type: ignore[union-attr]
+    if company is None:
+        raise NotFound("This user is not assigned to a company.")
+    return Response(CompanySerializer(company).data)
