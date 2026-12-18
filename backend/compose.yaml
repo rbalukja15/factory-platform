@@ -36,10 +36,16 @@ services:
 
   worker:
     <<: *backend
+    depends_on:  # start after api has run migrations
+      api:
+        condition: service_healthy
     command: celery -A config worker --loglevel=info
 
   beat:
     <<: *backend
+    depends_on:  # start after api has run migrations
+      api:
+        condition: service_healthy
     command: celery -A config beat --loglevel=info --schedule /tmp/celerybeat-schedule
 
   db:
