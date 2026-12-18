@@ -40,7 +40,7 @@ Compose stops before starting anything if a required variable is missing. DNS fo
 ## Notes
 
 - **Only Caddy publishes ports.** The other services use `expose:`, so nothing skips Caddy. That matters because Django trusts Caddy's `X-Forwarded-Proto` for the HTTPS redirect; Caddy replaces any value a client sends.
-- **`/api/health`** answers only to the server itself and the IPs in `HEALTH_ALLOWED_IPS`; others get a 404. Inside the network, services call `http://api:8000/api/health` directly (the api health check does), so `api` is in `DJANGO_ALLOWED_HOSTS`.
+- **`/api/health`** answers only to loopback inside the Caddy container and the IPs in `HEALTH_ALLOWED_IPS`; others get a 404. That includes `curl` from the server's own shell, which Docker hands to Caddy from a bridge address; on the server, check it with `docker compose exec api python -c "import urllib.request; print(urllib.request.urlopen('http://api:8000/api/health').read())"` instead. Inside the network, services call `http://api:8000/api/health` directly (the api health check does), so `api` is in `DJANGO_ALLOWED_HOSTS`.
 - **Health checks:** `api` (`/api/health`), `worker` (`celery inspect ping` for itself), `web` (in `frontend/Dockerfile`), `db`, `redis`. `beat` gets one, a heartbeat task, when the first schedule lands.
 - **Images are pinned** to exact versions. Bump them on purpose, PostgreSQL only within 16.x (a major upgrade needs a dump and restore).
 - **Volumes:** `pgdata` (the database), `redisdata` (queued tasks), `caddy_data` (certificates). Backups come with M0-6.
