@@ -20,6 +20,7 @@
     "server": "Serveri",
     "checking": "Duke kontrolluar…",
     "online": "Në linjë",
+    "databaseDown": "Databaza nuk përgjigjet",
     "offline": "Jashtë linje",
     "version": "Versioni",
     "emptyTitle": "Ende pa të dhëna prezence",

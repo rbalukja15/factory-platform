@@ -8,5 +8,6 @@ export async function setLocale(value: string) {
     path: '/',
     maxAge: 60 * 60 * 24 * 365,
     sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
   });
 }
