@@ -1,0 +1,118 @@
+name: Review
+
+on:
+  pull_request:
+    # synchronize = every push to the PR's branch. Pushes to main are not
+    # reviewed.
+    types: [opened, reopened, ready_for_review, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  # Drafts get their own group, so a push to a draft (which is skipped)
+  # cannot cancel a review still running for the ready PR.
+  group: review-${{ github.event.pull_request.number }}-${{ github.event.pull_request.draft }}
+  cancel-in-progress: true
+
+jobs:
+  # Runs the ponytail-review skill on the pull request on every push and
+  # keeps its report in one comment, edited in place, so the PR does not fill
+  # up with a new report per push. A newer push cancels a review still
+  # running (the concurrency group above), and nothing is posted until the
+  # review has finished, so a cancelled run leaves the last report as it was.
+  # Fork PRs are skipped: GitHub gives them no secrets and a read-only token.
+  ponytail:
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.user.type != 'Bot' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Skip the review (instead of failing) until the secret is set up.
+      - id: token
+        env:
+          TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::CLAUDE_CODE_OAUTH_TOKEN is not set; skipping the review."
+          fi
+      - if: steps.token.outputs.present == 'true'
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+      # The plugin marketplace is checked out at a pinned commit and loaded
+      # from disk, so upstream changes only run after this SHA is bumped.
+      - if: steps.token.outputs.present == 'true'
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          repository: DietrichGebert/ponytail
+          ref: 96608e078b2d5ea607c5c3b8b5a54d1c1fba6846
+          path: .ponytail
+          persist-credentials: false
+      - if: steps.token.outputs.present == 'true'
+        uses: anthropics/claude-code-action@cc98b3ae241b0fcfb6a42a2690751afffecb4452 # v1.0.278
+        id: review
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Comments come from github-actions[bot] instead of a separate app.
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          include_fix_links: false
+          plugin_marketplaces: ./.ponytail
+          plugins: ponytail@ponytail
+          # The report file must sit inside the checkout: writes outside the
+          # working directory are blocked in a non-interactive run. The next
+          # step posts it, so the review itself cannot comment.
+          prompt: |
+            Use the ponytail-review skill to review pull request #${{ github.event.pull_request.number }}
+            in ${{ github.repository }}. The change is the diff between origin/${{ github.base_ref }} and HEAD;
+            read `gh pr view ${{ github.event.pull_request.number }}` for its description.
+            Ignore the `.ponytail/` directory; it is the review tooling, not part of the change.
+
+            Write the full report to `review-comment.md` in the current directory. Do not post it:
+            a later step does. The file is the report only: no title naming a tool, no signature,
+            no footer, no links to any website.
+          claude_args: >-
+            --max-turns 30
+            --allowedTools "Read,Grep,Glob,Write,Skill,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr view:*),Bash(gh pr diff:*)"
+      # The action passes even when no report gets written, so check for it
+      # (every ponytail report opens with "What this change does:") and list
+      # any blocked tool calls to show why. Then edit the PR's earlier report
+      # comment in place, or post the first one. Edits send no notification,
+      # so the last line names the commit the report is for.
+      - name: Post or update the review comment
+        if: steps.token.outputs.present == 'true' && steps.review.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EXECUTION_FILE: ${{ steps.review.outputs.execution_file }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ ! -s review-comment.md ] || ! grep -q "What this change does:" review-comment.md; then
+            echo "::error::The review ran but wrote no report."
+            if [ -f "$EXECUTION_FILE" ]; then
+              echo "Blocked tool calls:"
+              jq -c '.. | objects | select(has("permission_denials")) | .permission_denials[]? | {tool: .tool_name, input: .tool_input}' "$EXECUTION_FILE" || true
+            fi
+            exit 1
+          fi
+          {
+            echo "<!-- ponytail-review -->"
+            cat review-comment.md
+            printf '\n---\nReviewed at %s.\n' "${HEAD_SHA:0:7}"
+          } > body.md
+          # The last report comment on this PR.
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- ponytail-review -->"))) | .id' \
+            | tail -n 1)
+          if [ -n "$existing" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$existing" -F body=@body.md > /dev/null
+            echo "Updated review comment $existing."
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@body.md > /dev/null
+            echo "Posted review comment."
+          fi
