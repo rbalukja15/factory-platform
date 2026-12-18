@@ -3,3 +3,7 @@
 Operations app for the factory: workforce first (attendance, shifts, pay), then scrap intake, production, orders and deliveries.
 
 See CLAUDE.md and docs/.
+
+## Pull requests
+
+Every push to a ready (non-draft) pull request is reviewed by the ponytail-review skill (`.github/workflows/review.yml`). It keeps one report comment on the PR and edits it in place on each push. It needs the `CLAUDE_CODE_OAUTH_TOKEN` repository secret and skips itself when that is missing.
