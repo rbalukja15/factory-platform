@@ -211,6 +211,32 @@ class TestAdmin:
         assert entry.after["role"] == Role.OFFICE
         assert entry.reason == "Moved to the office"
 
+    def test_changing_only_a_users_permissions_is_audited(self, admin_client, make_user, company_a):
+        from django.contrib.auth.models import Group
+
+        ana = make_user(Role.SHIFT_LEADER, email="ana@example.com")
+        group = Group.objects.create(name="Server admins")
+        response = admin_client.post(
+            reverse("admin:core_user_change", args=[ana.pk]),
+            {
+                "email": "ana@example.com",
+                "language": "sq",
+                "company": str(company_a.pk),
+                "role": Role.SHIFT_LEADER,
+                "is_active": "on",
+                "is_staff": "on",
+                "groups": [group.pk],
+                "date_joined_0": "2026-12-18",
+                "date_joined_1": "08:00:00",
+                "audit_reason": "Runs the server now",
+            },
+        )
+        assert response.status_code == 302, response.content
+        entry = AuditLog.objects.get()
+        assert (entry.before["is_staff"], entry.before["groups"]) == (False, [])
+        assert (entry.after["is_staff"], entry.after["groups"]) == (True, [group.pk])
+        assert entry.reason == "Runs the server now"
+
     def test_adding_a_user_is_audited(self, admin_client, company_a):
         response = admin_client.post(
             reverse("admin:core_user_add"),
@@ -236,6 +262,30 @@ class TestAdmin:
             reverse("admin:core_company_delete", args=[company_a.pk]),
         ):
             assert admin_client.post(url, {"post": "yes"}).status_code == 403
+
+
+def test_a_password_reset_by_email_is_audited(csrf_client, make_user):
+    from django.contrib.auth.tokens import default_token_generator
+    from django.utils.encoding import force_bytes
+    from django.utils.http import urlsafe_base64_encode
+
+    ana = make_user(email="ana@example.com")
+    csrf_client.get(reverse("auth-csrf"))
+    response = csrf_client.post(
+        reverse("auth-password-reset-confirm"),
+        {
+            "uid": urlsafe_base64_encode(force_bytes(ana.pk)),
+            "token": default_token_generator.make_token(ana),
+            "new_password": "Nje-fjalekalim-i-ri-77",
+        },
+        format="json",
+        HTTP_X_CSRFTOKEN=csrf_client.cookies["csrftoken"].value,
+    )
+    assert response.status_code == 204
+    entry = AuditLog.objects.get()
+    assert (entry.actor, entry.action, entry.object_id) == (ana, "update", str(ana.pk))
+    assert entry.reason == "Password reset by email link"
+    assert entry.before is None and entry.after is None
 
 
 class TestReadEndpoint:

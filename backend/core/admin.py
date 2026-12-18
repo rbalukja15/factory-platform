@@ -32,11 +32,17 @@ class AuditedAdminMixin(admin.ModelAdmin):
         return False
 
     def save_model(self, request, obj, form, change) -> None:
-        before = audit.snapshot(type(obj).objects.get(pk=obj.pk)) if change else None
+        # Read before the save; many-to-many fields are saved later, in save_related.
+        form.audit_before = audit.snapshot(type(obj).objects.get(pk=obj.pk)) if change else None
         super().save_model(request, obj, form, change)
+
+    def save_related(self, request, form, formsets, change) -> None:
+        super().save_related(request, form, formsets, change)
+        obj, before = form.instance, form.audit_before
         after = audit.snapshot(obj)
         if before == after:
-            return  # only many-to-many fields changed, or nothing did
+            self.message_user(request, _("Nothing changed, so no audit entry was written."))
+            return
         audit.record(
             request.user,
             audit.AuditAction.UPDATE if change else audit.AuditAction.CREATE,

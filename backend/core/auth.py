@@ -15,6 +15,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import default_token_generator
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.http import HttpRequest, HttpResponse
 from django.middleware.csrf import get_token
 from django.utils.encoding import force_str
@@ -30,6 +31,8 @@ from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle, SimpleRateThrottle
 from rest_framework.views import APIView
 
+from . import audit
+from .models import AuditAction
 from .serializers import (
     LoginSerializer,
     MeSerializer,
@@ -273,8 +276,11 @@ class PasswordResetConfirmView(SignedOutView):
         except ValidationError as exc:
             raise serializers.ValidationError({"new_password": list(exc.messages)}) from exc
         # Changing the password also signs the user out of every other session.
-        user.set_password(password)
-        user.save(update_fields=["password"])
+        with transaction.atomic():
+            user.set_password(password)
+            user.save(update_fields=["password"])
+            # Passwords never enter a snapshot: the entry keeps who and when.
+            audit.record(user, AuditAction.UPDATE, user, reason="Password reset by email link")
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     @staticmethod

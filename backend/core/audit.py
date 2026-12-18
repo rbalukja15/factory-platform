@@ -46,24 +46,27 @@ def _json(value: Any) -> Any:
 def snapshot(obj: models.Model) -> dict[str, Any]:
     """The record's own fields as JSON, for `before` and `after`.
 
-    Foreign keys are stored as the related id. Many-to-many fields are left out,
-    and so are fields a model lists in `audit_exclude`.
+    Foreign keys are stored as the related id, many-to-many fields (once the
+    record is saved) as the sorted related ids. Fields a model lists in
+    `audit_exclude` are left out.
     """
     left_out = _ALWAYS_LEFT_OUT | set(getattr(obj, "audit_exclude", ()))
-    return _json(
-        {
-            field.name: getattr(obj, field.attname)
-            for field in obj._meta.concrete_fields
-            if field.name not in left_out
-        }
-    )
+    values = {
+        field.name: getattr(obj, field.attname)
+        for field in obj._meta.concrete_fields
+        if field.name not in left_out
+    }
+    if obj.pk is not None and not obj._state.adding:
+        for field in obj._meta.many_to_many:
+            if field.name not in left_out:
+                values[field.name] = sorted(getattr(obj, field.name).values_list("pk", flat=True))
+    return _json(values)
 
 
-def _company_of(obj: models.Model, actor) -> Company | None:
+def _company_id_of(obj: models.Model, actor):
     if isinstance(obj, Company):
-        return obj
-    company_id = getattr(obj, "company_id", None) or getattr(actor, "company_id", None)
-    return Company.objects.get(pk=company_id) if company_id else None
+        return obj.pk
+    return getattr(obj, "company_id", None) or getattr(actor, "company_id", None)
 
 
 def record(
@@ -102,7 +105,7 @@ def record(
         after = {k: v for k, v in after.items() if k in changed}
 
     return AuditLog.objects.create(
-        company=company or _company_of(obj, user),
+        company_id=company.pk if company else _company_id_of(obj, user),
         actor=user,
         actor_label=label,
         action=action,
