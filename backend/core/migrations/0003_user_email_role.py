@@ -13,15 +13,25 @@ def emails_from_usernames(apps, schema_editor):
     changes to the real address in the Django admin. Superusers become admins.
     """
     User = apps.get_model("core", "User")
-    taken = set()
-    for user in User.objects.order_by("date_joined", "id"):
+    users = list(User.objects.order_by("date_joined", "id"))
+    # Real addresses first: the earliest user with each one keeps it, so a
+    # fallback can never take an address someone already has.
+    taken: set[str] = set()
+    keeps: set[int] = set()
+    for user in users:
         email = (user.email or "").strip().lower()
-        if not email or email in taken:
+        if email and email not in taken:
+            taken.add(email)
+            keeps.add(user.pk)
+    for user in users:
+        if user.pk in keeps:
+            user.email = user.email.strip().lower()
+        else:
             email = f"{user.username.lower()}@users.invalid"
-        if email in taken:  # "Bob" and "bob" are two users
-            email = f"{user.username.lower()}-{user.pk}@users.invalid"
-        taken.add(email)
-        user.email = email
+            if email in taken:  # "Bob" and "bob" are two users
+                email = f"{user.username.lower()}-{user.pk}@users.invalid"
+            taken.add(email)
+            user.email = email
         if user.is_superuser:
             user.role = "admin"
         user.save(update_fields=["email", "role"])
