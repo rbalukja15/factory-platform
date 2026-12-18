@@ -4,7 +4,7 @@ Next.js 16 (App Router, TypeScript) PWA, mobile first, Albanian first. Node 22 (
 
 ## Design
 
-The theme and layout come from [`@rbalukja15/ui-components`](https://www.npmjs.com/package/@rbalukja15/ui-components), the same kit vetapp runs on: MUI with the warm-paper and teal theme, Mona Sans, light/dark/system mode, and the `AppShell` (sidebar, sticky header, overlay menu on phones; its phone bottom bar comes with the second screen). Build screens from kit components (`PageHeader`, `Panel`, `ListRow`, `DataTable`, `StatTile`, …) before reaching for raw MUI, and change design tokens through `ThemeModeProvider`'s `overrides` in `src/components/AppShell.tsx` rather than restyling components one by one. Mona Sans is self-hosted with `next/font` (no runtime request to Google; `next build` itself downloads it from Google Fonts, so the build needs that access, which M0-3's Dockerfile should keep in mind) and handed to the theme through `--font-mona-sans`. The kit is pinned to an exact version: bump it on purpose.
+The theme and layout come from [`@rbalukja15/ui-components`](https://www.npmjs.com/package/@rbalukja15/ui-components), the same kit vetapp runs on: MUI with the warm-paper and teal theme, Mona Sans, light/dark/system mode, and the `AppShell` (sidebar, sticky header, overlay menu on phones; its phone bottom bar comes with the second screen). Build screens from kit components (`PageHeader`, `Panel`, `ListRow`, `DataTable`, `StatTile`, …) before reaching for raw MUI, and change design tokens through `ThemeModeProvider`'s `overrides` in `src/components/AppShell.tsx` rather than restyling components one by one. Mona Sans is self-hosted with `next/font` (no runtime request to Google; `next build` itself downloads it from Google Fonts, so the build needs that access, in `frontend/Dockerfile` too) and handed to the theme through `--font-mona-sans`. The kit is pinned to an exact version: bump it on purpose.
 
 ## Run
 
@@ -14,7 +14,7 @@ npm ci
 npm run dev                # http://localhost:3000
 ```
 
-`next dev` forwards `/api/` to Django at `API_ORIGIN` (default `http://localhost:8000`; see `.env.example`), so run the backend too. In production Caddy routes `/api/` to Django before it reaches Next (M0-3).
+`next dev` forwards `/api/` to Django at `API_ORIGIN` (default `http://localhost:8000`; see `.env.example`), so run the backend too. Behind Caddy (`infra/`), `/api/` goes to Django before it reaches Next. `Dockerfile` builds the standalone server that `infra/docker-compose.yml` runs as `web`.
 
 ## Checks
 

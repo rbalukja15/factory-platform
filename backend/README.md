@@ -13,7 +13,7 @@ GIT_SHA=$(git rev-parse --short HEAD) docker compose up --build
 - http://localhost:8000/api/schema/ is the OpenAPI schema, http://localhost:8000/api/docs/ the Swagger UI
 - http://localhost:8000/admin/ (create a user with `docker compose exec api python manage.py createsuperuser`)
 
-Services: `api` (runserver, runs migrations on start), `worker` and `beat` (Celery), `db`, `redis`. Set `POSTGRES_PORT` if 5432 is taken on your machine. The full stack with Caddy and the web app comes with `infra/` (M0-3).
+Services: `api` (runserver, runs migrations on start), `worker` and `beat` (Celery), `db`, `redis`. Set `POSTGRES_PORT` if 5432 is taken on your machine. The full stack with Caddy and the web app is in [`infra/`](../infra/README.md).
 
 ## Run without Docker
 

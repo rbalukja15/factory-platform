@@ -1,0 +1,38 @@
+# Production: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# Values come from infra/.env on the server (see .env.example); a missing one stops
+# Compose before anything starts.
+
+x-backend-env: &backend-env
+  DJANGO_SETTINGS_MODULE: config.settings.production
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY in infra/.env}
+  # `api` is for the in-network health check.
+  DJANGO_ALLOWED_HOSTS: ${DOMAIN:?set DOMAIN in infra/.env},api
+  DJANGO_CSRF_TRUSTED_ORIGINS: https://${DOMAIN}
+  DATABASE_URL: postgres://factory:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in infra/.env}@db:5432/factory
+  REDIS_URL: redis://redis:6379/0
+  DJANGO_SECURE_HSTS_SECONDS: ${DJANGO_SECURE_HSTS_SECONDS:-2592000}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
+services:
+  caddy:
+    environment:
+      # A domain name turns on automatic HTTPS (Let's Encrypt) and the HTTP redirect.
+      SITE_ADDRESS: ${DOMAIN}
+      HEALTH_ALLOWED_IPS: ${HEALTH_ALLOWED_IPS:-}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"  # HTTP/3
+
+  migrate:
+    environment: *backend-env
+  api:
+    environment: *backend-env
+  worker:
+    environment: *backend-env
+  beat:
+    environment: *backend-env
+
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}

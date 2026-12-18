@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
 // Where /api/ goes when the browser talks to Next directly (`next dev`, or
-// `next start` without Caddy). In production Caddy routes /api/ to Django
-// before it reaches Next (M0-3), so this never runs there.
+// `next start` without Caddy). Behind Caddy (infra/), /api/ goes to Django
+// before it reaches Next, so this never runs there.
 const apiOrigin = process.env.API_ORIGIN ?? 'http://localhost:8000';
 
 /**

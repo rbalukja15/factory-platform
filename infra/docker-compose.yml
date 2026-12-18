@@ -1,0 +1,139 @@
+# Full stack: Caddy in front of the Next.js app (web) and Django (api), Celery
+# worker and beat, PostgreSQL and Redis. Run from infra/:
+#
+#   Local:       GIT_SHA=$(git rev-parse --short HEAD) docker compose up --build
+#                (Compose adds docker-compose.override.yml by itself)
+#   Production:  docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# This file holds what both share and no secrets. Only Caddy publishes ports, and
+# each override says which; everything else is reachable inside the network only.
+
+name: factory
+
+# Docker's default json-file logs have no size limit and would fill the disk.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-backend: &backend
+  image: ${BACKEND_IMAGE:-factory-backend:local}
+  build:
+    context: ../backend
+    args:
+      GIT_SHA: ${GIT_SHA:-unknown}
+  restart: unless-stopped
+  logging: *logging
+
+services:
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    logging: *logging
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data  # certificates; losing it means re-issuing them
+      - caddy_config:/config
+    depends_on:
+      - api
+      - web
+
+  # Runs the migrations once per `up`, before anything that reads the database.
+  migrate:
+    <<: *backend
+    command: python manage.py migrate --noinput
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    expose:
+      - "8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # Calls the service name, so `api` must be in DJANGO_ALLOWED_HOSTS.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://api:8000/api/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+  worker:
+    <<: *backend
+    command: celery -A config worker --loglevel=info
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A config inspect ping --destination celery@$$HOSTNAME --timeout 5"]
+      interval: 60s
+      timeout: 15s
+      start_period: 30s
+      retries: 3
+
+  # Beat keeps its state in /tmp (CELERY_BEAT_SCHEDULE_FILENAME): /app is read-only
+  # for the app user. Its health check (a heartbeat task) comes with the first schedule.
+  beat:
+    <<: *backend
+    command: celery -A config beat --loglevel=info
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  web:
+    image: ${WEB_IMAGE:-factory-web:local}
+    build:
+      context: ../frontend
+    restart: unless-stopped
+    logging: *logging
+    expose:
+      - "3000"
+    environment:
+      # Only for requests that reach Next directly; Caddy sends /api/ to Django first.
+      API_ORIGIN: http://api:8000
+    # Health check: in frontend/Dockerfile.
+
+  db:
+    image: postgres:16.16
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_USER: factory
+      POSTGRES_DB: factory
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U factory -d factory"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Celery broker. The volume keeps queued tasks across a restart.
+  redis:
+    image: redis:8.12.2-alpine
+    restart: unless-stopped
+    logging: *logging
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
+  redisdata:
+  caddy_data:
+  caddy_config:
