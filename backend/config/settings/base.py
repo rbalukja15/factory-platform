@@ -192,7 +192,12 @@ LOGGING = {
     },
     "filters": {"redact_ingest_token": {"()": "attendance.logfilters.RedactIngestToken"}},
     "handlers": {
-        "console": {"class": "logging.StreamHandler", "formatter": "plain"},
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "plain",
+            # On the handler, so every logger's lines are covered, not one.
+            "filters": ["redact_ingest_token"],
+        },
     },
     "root": {"handlers": ["console"], "level": env.str("LOG_LEVEL", default="INFO")},
     # Django logs "Not Found: <path>" for every 4xx and 5xx answer.

@@ -150,3 +150,39 @@ def test_no_log_line_keeps_the_token(device, caplog) -> None:
     assert lines  # Django did log the 404s
     assert all("/api/ingest/hikvision/REDACTED/" in line for line in lines)
     assert token not in caplog.text
+
+
+def test_no_queryset_path_edits_or_deletes_a_raw_event(device) -> None:
+    _, token = device
+    post(token, b"{}")
+    events = RawEvent.objects.all()
+    with pytest.raises(ValueError, match="never edited"):
+        events.update(body=b"changed")
+    with pytest.raises(ValueError, match="never edited"):
+        events.bulk_update(list(events), ["body"])
+    with pytest.raises(ValueError, match="never deleted"):
+        events.delete()
+    assert [bytes(e.body) for e in RawEvent.objects.all()] == [b"{}"]
+
+
+def test_the_console_handler_redacts_every_logger() -> None:
+    import logging
+    import typing
+
+    from django.conf import settings
+
+    handlers = typing.cast(dict, settings.LOGGING)["handlers"]
+    assert "redact_ingest_token" in handlers["console"]["filters"]
+    record = logging.LogRecord(
+        "django.security",
+        logging.WARNING,
+        "x",
+        1,
+        "Bad: %s",
+        ("/api/ingest/hikvision/abc123/",),
+        None,
+    )
+    from attendance.logfilters import RedactIngestToken
+
+    RedactIngestToken().filter(record)
+    assert record.getMessage() == "Bad: /api/ingest/hikvision/REDACTED/"

@@ -5,7 +5,7 @@ from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from core.models import CompanyScopedModel
+from core.models import CompanyQuerySet, CompanyScopedModel
 
 
 def hash_token(token: str) -> str:
@@ -55,6 +55,19 @@ class Device(CompanyScopedModel):
         return cls.objects.filter(token_hash=hash_token(token)).first()
 
 
+class RawEventQuerySet(CompanyQuerySet):
+    """Raw events are never edited or deleted, by any path (the save() guard is one of them)."""
+
+    def update(self, **kwargs):
+        raise ValueError("A raw event is never edited.")
+
+    def bulk_update(self, objs, fields, batch_size=None):
+        raise ValueError("A raw event is never edited.")
+
+    def delete(self):
+        raise ValueError("A raw event is never deleted.")
+
+
 class RawEvent(CompanyScopedModel):
     """A body exactly as the terminal (or an import) sent it. Never edited (spec section 3.3)."""
 
@@ -69,6 +82,8 @@ class RawEvent(CompanyScopedModel):
     content_type = models.CharField(max_length=255, blank=True)
     # Bytes, not JSON: a malformed or multipart body is kept as it arrived.
     body = models.BinaryField()
+
+    objects = RawEventQuerySet.as_manager()  # type: ignore[misc]
 
     class Meta:
         verbose_name = _("raw event")

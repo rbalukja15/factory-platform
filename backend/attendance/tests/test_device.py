@@ -4,6 +4,7 @@ import datetime
 from unittest import mock
 
 import pytest
+from django.db.models import QuerySet
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -12,6 +13,11 @@ from attendance.models import Device, RawEvent
 from core.models import AuditLog, Role
 
 pytestmark = pytest.mark.django_db
+
+
+def backdate(event: RawEvent, when: datetime.datetime) -> None:
+    # Test set-up only: goes around the queryset that refuses updates.
+    QuerySet.update(RawEvent.objects.filter(pk=event.pk), received_at=when)
 
 
 def test_the_token_is_long_random_and_only_its_hash_is_stored(company_a) -> None:
@@ -135,9 +141,7 @@ class TestHealth:
         for _ in range(3):
             RawEvent.objects.create(company=company_a, device=dev, body=b"{}")
         yesterday = RawEvent.objects.create(company=company_a, device=dev, body=b"{}")
-        RawEvent.objects.filter(pk=yesterday.pk).update(
-            received_at=now - datetime.timedelta(days=2)
-        )
+        backdate(yesterday, now - datetime.timedelta(days=2))
         RawEvent.objects.create(company=company_b, device=other, body=b"{}")
 
         response = client.get(reverse("device-list"))
@@ -159,12 +163,8 @@ def test_events_today_uses_the_companys_local_day(make_user, company_a) -> None:
     early = RawEvent.objects.create(company=company_a, device=dev, body=b"{}")
     before_midnight = RawEvent.objects.create(company=company_a, device=dev, body=b"{}")
     utc = datetime.UTC
-    RawEvent.objects.filter(pk=early.pk).update(
-        received_at=datetime.datetime(2026, 12, 18, 23, 30, tzinfo=utc)
-    )
-    RawEvent.objects.filter(pk=before_midnight.pk).update(
-        received_at=datetime.datetime(2026, 12, 18, 22, 30, tzinfo=utc)
-    )
+    backdate(early, datetime.datetime(2026, 12, 18, 23, 30, tzinfo=utc))
+    backdate(before_midnight, datetime.datetime(2026, 12, 18, 22, 30, tzinfo=utc))
     now = datetime.datetime(2026, 12, 19, 8, 0, tzinfo=utc)
     with mock.patch("attendance.views.timezone.now", return_value=now):
         rows = client.get(reverse("device-list")).json()
