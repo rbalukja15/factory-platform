@@ -121,6 +121,21 @@ jobs:
     defaults:
       run:
         working-directory: infra
+    services:
+      # For the backup test: a real dump and restore. The same image as the backend job.
+      postgres:
+        image: postgres:16.16
+        env:
+          POSTGRES_USER: factory
+          POSTGRES_PASSWORD: factory
+          POSTGRES_DB: factory
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U factory -d factory"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -155,7 +170,9 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq age rclone
           shellcheck --severity=warning infra/backup/*.sh
-          infra/backup/test.sh
+          # A table with rows stands in for the app's data.
+          psql postgres://factory:factory@localhost:5432/factory -c "create table core_user as select generate_series(1, 5) as id"
+          BACKUP_TEST_PG_URL=postgres://factory:factory@localhost:5432/factory infra/backup/test.sh
       # Dependabot bumps the Dockerfiles and compose files but not the copies
       # of those versions in this workflow, so its PRs go red here until the
       # workflow is bumped in the same PR.
@@ -170,7 +187,7 @@ jobs:
             fi
           }
           ci=.github/workflows/ci.yml
-          check postgres "$(grep -oP '^\s+image: postgres:\K\S+' $ci)" "$(grep -oP '^\s+image: postgres:\K\S+' infra/docker-compose.yml)"
+          check postgres "$(grep -oP '^\s+image: postgres:\K\S+' $ci | sort -u)" "$(grep -oP '^\s+image: postgres:\K\S+' infra/docker-compose.yml)"
           check "postgres (backend/compose.yaml)" "$(grep -oP '^\s+image: postgres:\K\S+' backend/compose.yaml)" "$(grep -oP '^\s+image: postgres:\K\S+' infra/docker-compose.yml)"
           check uv "$(grep -oP '^\s+version: "\K[0-9.]+(?=")' $ci)" "$(grep -oP 'astral-sh/uv:\K[0-9.]+' backend/Dockerfile)"
           check node "$(grep -oP '^\s+node-version: "\K[0-9.]+(?=")' $ci)" "$(grep -oP '^FROM node:\K[0-9.]+' frontend/Dockerfile | sort -u)"

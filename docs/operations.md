@@ -50,7 +50,7 @@ A backup that was never restored is not a backup. Do this once after the first b
 ### Recovering after losing the server
 
 1. Build a new server (`infra/README.md`) and start the stack so the empty database exists, then stop `api`, `worker` and `beat`.
-2. Restore the newest backup into a new database as above, then rename: `docker compose exec db psql -U factory postgres -c "alter database factory rename to factory_empty" -c "alter database factory_restore rename to factory"` (disconnect everything first, hence the stopped services), and start the services again.
+2. Restore the newest backup into a new database as above, but name it `factory_restore`, then rename: `docker compose exec db psql -U factory postgres -c "alter database factory rename to factory_empty" -c "alter database factory_restore rename to factory"` (disconnect everything first, hence the stopped services), and start the services again.
 3. Punches since the last backup are still on the terminal for a while (its memory is limited): run the import (M2-7) from the day of the backup.
 
 ### Restore tests

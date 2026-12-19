@@ -89,7 +89,7 @@ elif ! grep -q "^factory-monthly-$MONTH" <<<"$listing"; then
     || log "could not write the monthly copy"
 fi
 
-# Keep the newest N of each kind (names sort by date). Errors here must not hide a good backup.
+# Keep the newest N of each kind (names sort by date; 0 keeps everything, as GNU head -n -0). Errors here must not hide a good backup.
 prune() { # folder keep
   local old
   old="$({ "$RCLONE" lsf "$REMOTE/$1" --files-only 2>/dev/null || true; } | sort | head -n "-$2")" || return 0
