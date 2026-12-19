@@ -1,11 +1,11 @@
 """The starting settings of a company: the three shifts, detection tolerances, holidays.
 
 Shifts, tolerances and the shift length limits are the factory's answers (roadmap M1-6,
-2026-12-19); breaks are not counted for now, so a shift pays its full length. Overtime
+2026-12-19). Breaks are not counted for now, so a shift pays its full length. Overtime
 (after 8 hours a day), premiums and tax rates are not stored here: they belong to the
-pay rules later. Safe to run
-again: anything that already exists, edited or not, is left as it is. Each row added
-is written to the audit log by the caller named in `actor`.
+pay rules later. Safe to run again: anything that already exists, edited or not, is
+left as it is, including a shift the factory no longer uses. Each row added is written
+to the audit log by the caller named in `actor`.
 """
 
 import datetime

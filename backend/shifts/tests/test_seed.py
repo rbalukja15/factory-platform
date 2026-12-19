@@ -78,3 +78,21 @@ def test_other_companies_are_left_alone(company_a, company_b):
 def test_unknown_company_is_an_error():
     with pytest.raises(CommandError):
         run("00000000-0000-0000-0000-000000000000")
+
+
+def test_rows_from_an_earlier_seed_are_left_as_they_are(company_a):
+    ShiftTemplate.objects.create(
+        company=company_a,
+        code="D",
+        name_sq="Ditë",
+        start_time=datetime.time(7),
+        end_time=datetime.time(15, 30),
+        paid_minutes=510,
+        effective_from=datetime.date(2026, 1, 1),
+    )
+    DetectionSettings.objects.create(company=company_a, effective_from=datetime.date(2026, 1, 1))
+
+    run(str(company_a.pk), "--year", "2027")
+
+    assert ShiftTemplate.objects.get(code="D").paid_minutes == 510
+    assert DetectionSettings.objects.get().start_tolerance_before_minutes == 30
