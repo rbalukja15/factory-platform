@@ -111,15 +111,16 @@ check "restore decrypts into the restore command" test "$(cat "$work/restored.ou
 if [ -n "${BACKUP_TEST_PG_URL:-}" ]; then
   url="${BACKUP_TEST_PG_URL%/*}"
   psql "$url/postgres" -qc "drop database if exists backup_test_restored" >/dev/null 2>&1
-  BACKUP_DUMP_CMD="pg_dump --format=custom $BACKUP_TEST_PG_URL" BACKUP_NOW=2030-01-01-020000 "$here/backup.sh" >/dev/null 2>&1
+  BACKUP_DUMP_CMD="pg_dump --format=custom $BACKUP_TEST_PG_URL" BACKUP_NOW=2030-01-01-020000 "$here/backup.sh" >"$work/pg.log" 2>&1
   printf '#!/usr/bin/env bash\nexec pg_restore --no-owner --exit-on-error -d "%s/$1"\n' "$url" >"$work/real_restore.sh"
   chmod +x "$work/real_restore.sh"
   printf '#!/usr/bin/env bash\nexec createdb --maintenance-db="%s/postgres" "$1"\n' "$url" >"$work/real_create.sh"
   chmod +x "$work/real_create.sh"
   RESTORE_CREATE_CMD="$work/real_create.sh" RESTORE_CMD="$work/real_restore.sh" \
-    "$here/restore.sh" "$work/remote/daily/factory-daily-2030-01-01-020000.dump.age" "$work/key.txt" backup_test_restored >/dev/null 2>&1
+    "$here/restore.sh" "$work/remote/daily/factory-daily-2030-01-01-020000.dump.age" "$work/key.txt" backup_test_restored >>"$work/pg.log" 2>&1
   q="select count(*) from core_user"
   check "restored database has the same rows" test "$(psql -tA "$url/backup_test_restored" -c "$q")" = "$(psql -tA "$BACKUP_TEST_PG_URL" -c "$q")"
+  [ "$fails" -eq 0 ] || sed 's/^/pg: /' "$work/pg.log"
   psql "$url/postgres" -qc "drop database if exists backup_test_restored" >/dev/null 2>&1
 fi
 
