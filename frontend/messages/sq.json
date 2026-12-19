@@ -175,6 +175,10 @@
       "holidays": {
         "title": "Festat zyrtare",
         "description": "Ditët që numërohen festë, sipas vitit"
+      },
+      "devices": {
+        "title": "Terminalet",
+        "description": "A po arrijnë hyrjet dhe daljet nga terminali"
       }
     },
     "help": {
@@ -282,6 +286,23 @@
       },
       "help": {
         "is_paid": "Joaktive kur dita nuk paguhet nëse askush nuk punon."
+      }
+    },
+    "devices": {
+      "title": "Terminalet",
+      "subtitle": "A po na arrijnë ngjarjet nga çdo terminal. Terminali shtohet nga administratori në panelin e serverit.",
+      "emptyTitle": "Ende pa terminal",
+      "emptyDescription": "Shtoni një terminal në panelin e administratorit për të marrë adresën e tij.",
+      "off": "i fikur",
+      "never": "Asnjëherë",
+      "lastEvent": "Ngjarja e fundit",
+      "eventsToday": "Ngjarje sot",
+      "eventsTotal": "Ngjarje gjithsej",
+      "lastBackfill": "Plotësimi i fundit",
+      "ago": {
+        "minutes": "para {n} min",
+        "hours": "para {n} orësh",
+        "days": "para {n} ditësh"
       }
     }
   }
