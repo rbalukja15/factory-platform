@@ -82,12 +82,20 @@ check "and the previous web image" grep -qx "WEB_IMAGE=$prefix/factory-web:$old"
 check "and the previous GIT_SHA" grep -qx "GIT_SHA=89abcde" "$work/infra/.env"
 check "and says how to run it" grep -q "deploy.sh $old" "$work/out"
 
+# First deploy: .env still holds the dev names from .env.example, which are no earlier release.
+printf 'BACKEND_IMAGE=factory-backend:local\nWEB_IMAGE=factory-web:local\nGIT_SHA=local\n' >"$work/infra/.env"
+STUB_HEALTH_FAIL=1 deploy "$sha" "$prefix" >"$work/out" 2>&1
+check "a failed first deploy says there is no earlier version" grep -q "first deploy" "$work/out"
+check "and does not print a way back to 'local'" bash -c "! grep -q 'to run it' '$work/out'"
+check "and does not write the dev names back" bash -c "! grep -q ':local' '$work/infra/.env'"
+
 # The web service down means the deploy failed, even though the api answers.
 STUB_DOWN=web deploy "$sha" "$prefix" >"$work/out" 2>&1
 status=$?
 check "a web service that is not running fails the deploy" test "$status" -ne 0
 
 # After a good deploy old images are pruned.
+printf 'BACKEND_IMAGE=%s/factory-backend:%s\nWEB_IMAGE=%s/factory-web:%s\nGIT_SHA=89abcde\n' "$prefix" "$old" "$prefix" "$old" >"$work/infra/.env"
 : >"$work/calls"
 deploy "$sha" "$prefix" >/dev/null 2>&1
 check "an older release's images are removed" grep -q "rmi $prefix/factory-backend:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" "$work/calls"

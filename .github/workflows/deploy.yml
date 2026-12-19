@@ -94,6 +94,17 @@ jobs:
         with:
           ref: ${{ needs.images.outputs.sha }}
           persist-credentials: false
+      - name: Refuse a commit that is no longer the newest on main
+        # A run waiting for approval must not overwrite a newer deploy. A hand-started run
+        # (rollback, first deploy) is allowed to pick any commit on main.
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ needs.images.outputs.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          head="$(gh api "repos/$REPO/commits/main" --jq .sha)"
+          [ "$head" = "$SHA" ] || { echo "::error::main has moved on to $head; reject this run and approve the newer one"; exit 1; }
       - name: Update the server
         env:
           SHA: ${{ needs.images.outputs.sha }}

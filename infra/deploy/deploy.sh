@@ -35,6 +35,9 @@ set_env() {
 prev_backend="$(grep -m1 '^BACKEND_IMAGE=' .env | cut -d= -f2- || true)"
 prev_web="$(grep -m1 '^WEB_IMAGE=' .env | cut -d= -f2- || true)"
 prev_sha="$(grep -m1 '^GIT_SHA=' .env | cut -d= -f2- || true)"
+# A fresh .env holds the dev names (factory-backend:local): not a release to go back to.
+case "$prev_backend" in */factory-backend:*) ;; *) prev_backend="" ;; esac
+case "$prev_web" in */factory-web:*) ;; *) prev_web="" ;; esac
 # From here on, any failure (pull, a migration that fails, the health check) puts the old names
 # back, so a restart by hand never brings the failed version back. Containers are left as they are.
 touched=0
@@ -95,7 +98,7 @@ log "deployed $short: $out"
 # Old images pile up (two per release). Keep this release and the one before it, remove the
 # app's other images (a rollback further back pulls them again from the registry). Only
 # factory-backend and factory-web: nothing else on the server is touched.
-keep_tag="${prev_backend##*:}"
+keep_tag="${prev_backend##*:}"   # empty on a first deploy: keeps only the new release
 for image in factory-backend factory-web; do
   for tag in $(docker images "$prefix/$image" --format '{{.Tag}}' 2>/dev/null); do
     if [ "$tag" != "$sha" ] && [ "$tag" != "$keep_tag" ]; then
