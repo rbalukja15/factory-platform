@@ -32,6 +32,6 @@ class Command(BaseCommand):
         years = year or [this_year, this_year + 1]
         added = seed_company(found, years, actor="seed_company_settings")
         if added:
-            self.stdout.write(f"Added {added} rows for {found.name}.")
+            self.stdout.write(f"Added or changed {added} rows for {found.name}.")
         else:
             self.stdout.write(f"{found.name} already has them: nothing to add.")

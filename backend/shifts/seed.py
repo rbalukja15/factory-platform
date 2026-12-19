@@ -4,10 +4,12 @@ Shifts, tolerances and the shift length limits are the factory's answers (roadma
 2026-12-19). Breaks are not counted for now, so a shift pays its full length. Overtime
 (after 8 hours a day), premiums and tax rates are not stored here: they belong to the
 pay rules later. Safe to run again: anything that already exists, edited or not, is
-left as it is, including a shift the factory no longer uses. A holiday whose date was
+left as it is, except that a shift the factory no longer uses (RETIRED_CODES) is
+switched off, never deleted. So a retired code cannot be switched on again in
+Settings while this command is still run; use a new code for a new shift. A holiday whose date was
 corrected here is added on the new date; the old row stays until edited in Settings.
-Each row added is written
-to the audit log by the caller named in `actor`.
+Each row added or
+switched off is written to the audit log by the caller named in `actor`.
 """
 
 import datetime
@@ -35,7 +37,11 @@ TEMPLATES = (
     ("N", "Natë", "Night", datetime.time(22), datetime.time(6), 480),
 )
 
+# Shifts an earlier seed created that the factory does not use. Switched off, never deleted.
+RETIRED_CODES = ("D",)
+
 REASON = "Starting settings"
+RETIRE_REASON = "The factory has no D shift (answers of 2026-12-19)"
 
 
 def _add(actor: str, obj) -> None:
@@ -45,7 +51,7 @@ def _add(actor: str, obj) -> None:
 
 @transaction.atomic
 def seed_company(company: Company, years: list[int], actor: str) -> int:
-    """Add what is missing for `company`; returns how many rows were added."""
+    """Add what is missing for `company`; returns how many rows were added or switched off."""
     added = 0
     for code, name_sq, name_en, start, end, paid in TEMPLATES:
         if not ShiftTemplate.objects.filter(company=company, code=code).exists():
@@ -84,4 +90,19 @@ def seed_company(company: Company, years: list[int], actor: str) -> int:
             if day not in have:
                 _add(actor, Holiday(company=company, date=day, name=name))
                 added += 1
+    for old in ShiftTemplate.objects.filter(
+        company=company, code__in=RETIRED_CODES, is_active=True
+    ):
+        before = audit.snapshot(old)
+        old.is_active = False
+        old.save(update_fields=["is_active"])
+        audit.record(
+            actor,
+            audit.AuditAction.UPDATE,
+            old,
+            before=before,
+            after=audit.snapshot(old),
+            reason=RETIRE_REASON,
+        )
+        added += 1
     return added
