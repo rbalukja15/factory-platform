@@ -73,8 +73,10 @@ class TestApi:
 
         assert [r["date"] for r in body] == ["2027-01-01", "2027-12-25"]
 
-    def test_a_bad_year_is_a_400(self, admin):
-        assert admin.get(URL + "?year=abc").status_code == 400
+    @pytest.mark.parametrize("year", ["abc", "²", "٢٠٢٧", "99"])
+    def test_a_bad_year_is_a_400(self, admin, year):
+        # Superscripts and other scripts' digits pass str.isdigit() but not int().
+        assert admin.get(URL + f"?year={year}").status_code == 400
 
     def test_adds_a_holiday_and_audits_it(self, admin):
         response = admin.post(

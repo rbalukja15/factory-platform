@@ -36,8 +36,9 @@ class VersionedSerializer(serializers.ModelSerializer):
 
     def get_effective_to(self, obj) -> datetime.date | None:
         # The list view annotates the next start for all rows at once.
-        next_from = getattr(obj, "next_from", None)
-        if next_from is None and not hasattr(obj, "next_from"):
+        if hasattr(obj, "next_from"):
+            next_from = obj.next_from
+        else:
             later = type(obj).objects.filter(
                 company_id=obj.company_id,
                 effective_from__gt=obj.effective_from,
@@ -60,6 +61,9 @@ class VersionedSerializer(serializers.ModelSerializer):
             if starts is not None and starts <= today:
                 raise serializers.ValidationError({"effective_from": NOT_IN_FORCE})
         if starts is not None:
+            # shortcut: a version may start on any date, even in the past (the December dry run
+            # and the answers collected in M1-6 need it). Once pay is calculated, backdating must
+            # be refused for locked periods; add that check here with the pay run.
             kind = {
                 name: attrs.get(name, getattr(self.instance, name, None)) for name in self.partition
             }

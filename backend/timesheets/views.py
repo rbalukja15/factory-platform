@@ -1,3 +1,5 @@
+import re
+
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, viewsets
 from rest_framework.exceptions import ValidationError
@@ -9,6 +11,9 @@ from core.scoping import CompanyScopedMixin
 
 from .models import Holiday
 from .serializers import DATE_TAKEN, HolidaySerializer
+
+# ASCII digits only: str.isdigit() also accepts "²", which int() refuses.
+YEAR = re.compile(r"(19|20|21)[0-9]{2}")
 
 
 @extend_schema(
@@ -48,7 +53,7 @@ class HolidayViewSet(
     def get_queryset(self):
         queryset = super().get_queryset()
         if self.action == "list" and (year := self.request.query_params.get("year")):
-            if not year.isdigit() or not 1900 <= int(year) <= 2200:
+            if not YEAR.fullmatch(year):
                 raise ValidationError({"year": "A four-digit year."})
             queryset = queryset.filter(date__year=int(year))
         return queryset
