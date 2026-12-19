@@ -198,5 +198,6 @@ LOGGING = {
 
 # The terminal's push endpoint takes plain HTTP only where this is off (local work).
 INGEST_REQUIRE_HTTPS = env.bool("INGEST_REQUIRE_HTTPS", default=True)
-# A pushed event can carry a face image; a body over the limit would be refused and lost.
-DATA_UPLOAD_MAX_MEMORY_SIZE = 20 * 1024 * 1024
+# Largest body the ingest endpoint stores (a pushed event can carry a face image). Only
+# that view reads past Django's own 2.5 MB form limit, which stays for every other view.
+INGEST_MAX_BODY_BYTES = env.int("INGEST_MAX_BODY_BYTES", default=20 * 1024 * 1024)

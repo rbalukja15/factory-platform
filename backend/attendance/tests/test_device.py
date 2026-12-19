@@ -88,6 +88,29 @@ class TestAdmin:
         assert device.token_hash != old_hash
         assert "/api/ingest/hikvision/" in " ".join(str(m) for m in response.context["messages"])
 
+    def test_rotating_alone_is_audited_with_the_reason(self, admin_client, company_a) -> None:
+        self.add(admin_client, company_a)
+        device = Device.objects.get()
+        before = AuditLog.objects.count()
+        admin_client.post(
+            reverse("admin:attendance_device_change", args=[device.pk]),
+            {
+                "company": str(company_a.pk),
+                "name": "Hyrja",
+                "model": "DS-K1T",
+                "serial": "",
+                "lan_address": "",
+                "is_active": "on",
+                "rotate_token": "on",
+                "audit_reason": "Token leaked",
+            },
+        )
+        assert AuditLog.objects.count() == before + 1
+        entry = AuditLog.objects.latest("created_at")
+        assert entry.reason == "Token leaked"
+        assert set(entry.after) == {"token_rotated_at"}
+        assert "token_hash" not in entry.after
+
     def test_the_audit_log_never_holds_the_token_hash(self, admin_client, company_a) -> None:
         self.add(admin_client, company_a)
         entry = AuditLog.objects.get()

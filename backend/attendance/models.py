@@ -2,6 +2,7 @@ import hashlib
 import secrets
 
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from core.models import CompanyScopedModel
@@ -21,6 +22,8 @@ class Device(CompanyScopedModel):
     lan_address = models.CharField(_("address on the factory network"), max_length=100, blank=True)
     # Only the hash is stored. The token itself is shown once, when it is made.
     token_hash = models.CharField(max_length=64, unique=True, editable=False)
+    # Not secret, and changes on every rotation, so a rotation always shows in the audit log.
+    token_rotated_at = models.DateTimeField(null=True, blank=True, editable=False)
     last_event_at = models.DateTimeField(_("last event"), null=True, blank=True, editable=False)
     last_backfill_at = models.DateTimeField(
         _("last backfill"), null=True, blank=True, editable=False
@@ -42,6 +45,7 @@ class Device(CompanyScopedModel):
         """Make a new token, keep its hash, and return it. Not saved; the caller saves."""
         token = secrets.token_urlsafe(32)
         self.token_hash = hash_token(token)
+        self.token_rotated_at = timezone.now()
         return token
 
     @classmethod

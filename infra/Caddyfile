@@ -4,6 +4,15 @@
 
 encode zstd gzip
 
+# The terminal's ingest URL carries its token, so the access log never records it.
+log {
+	output stdout
+	format filter {
+		wrap json
+		request>uri regexp ^/api/ingest/hikvision/[^/?]+ /api/ingest/hikvision/REDACTED
+	}
+}
+
 # /api/health reports the deployed commit and the database state. Only Caddy's own
 # container (loopback) and the uptime checker (HEALTH_ALLOWED_IPS) may read it; the
 # services inside the network call api:8000 directly.

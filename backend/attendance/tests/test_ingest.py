@@ -121,3 +121,19 @@ def test_a_raw_event_cannot_be_edited(device) -> None:
     with pytest.raises(ValueError, match="never edited"):
         event.save()
     assert bytes(RawEvent.objects.get().body) == b"{}"
+
+
+def test_a_body_over_the_limit_is_refused_with_413_and_not_stored(device) -> None:
+    _, token = device
+    with override_settings(INGEST_MAX_BODY_BYTES=100):
+        assert post(token, b"x" * 100).status_code == 200
+        assert post(token, b"x" * 101).status_code == 413
+    assert RawEvent.objects.count() == 1
+
+
+def test_a_big_body_under_the_ingest_limit_is_stored_whatever_the_site_wide_limit(device) -> None:
+    # Face images make some events larger than Django's default 2.5 MB form limit.
+    _, token = device
+    body = b"x" * (3 * 1024 * 1024)
+    assert post(token, body).status_code == 200
+    assert len(bytes(RawEvent.objects.get().body)) == len(body)

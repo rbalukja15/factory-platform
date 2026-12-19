@@ -31,12 +31,17 @@ def ingest_hikvision(request: HttpRequest, token: str) -> HttpResponse:
     device = Device.find_by_token(token)
     if device is None or not device.is_active:
         return HttpResponse(status=404)
+    # Read the stream ourselves: request.body would apply the site-wide form limit (2.5 MB),
+    # which a body with a face image can exceed. One more byte tells "at the limit" from over it.
+    body = request.read(settings.INGEST_MAX_BODY_BYTES + 1)
+    if len(body) > settings.INGEST_MAX_BODY_BYTES:
+        return HttpResponse(status=413)
     RawEvent.objects.create(
         company_id=device.company_id,
         device=device,
         received_via=RawEvent.Via.PUSH,
         content_type=request.headers.get("Content-Type", "")[:255],
-        body=request.body,
+        body=body,
     )
     Device.objects.filter(pk=device.pk).update(last_event_at=timezone.now())
     return JsonResponse({})
