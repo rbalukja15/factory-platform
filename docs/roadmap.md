@@ -11,6 +11,7 @@ Dates:
 - 24 December: decide whether the server will be up in time, or take the fallback below
 - 28 December: capture path live (push, or December imported by CSV)
 - 8 January: December check done with the factory (M3-2, D-1); the milestone is due
+
 Done when: every scan from 1 December to the end of the dry run is in the app (by live push from the day it is switched on, by CSV import before that), December is imported, and the factory has confirmed detected shifts for 10-15 people over one week (or every mismatch has a fix or a test case).
 
 This milestone borrows tickets from the milestones below; on GitHub they sit in this milestone, and their titles keep their original numbers:
