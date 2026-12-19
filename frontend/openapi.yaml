@@ -468,6 +468,378 @@ paths:
                 items:
                   type: string
           description: ''
+  /api/v1/holidays/:
+    get:
+      operationId: v1_holidays_list
+      description: Public holidays (spec section 3.5). Timesheets read them; the admin
+        keeps them.
+      parameters:
+      - in: query
+        name: reason
+        schema:
+          type: string
+        description: 'Required on DELETE: why the holiday goes. Kept in the history.'
+      - in: query
+        name: year
+        schema:
+          type: integer
+        description: Only this calendar year.
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Holiday'
+          description: ''
+    post:
+      operationId: v1_holidays_create
+      description: Public holidays (spec section 3.5). Timesheets read them; the admin
+        keeps them.
+      parameters:
+      - in: query
+        name: reason
+        schema:
+          type: string
+        description: 'Required on DELETE: why the holiday goes. Kept in the history.'
+      - in: query
+        name: year
+        schema:
+          type: integer
+        description: Only this calendar year.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HolidayRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/HolidayRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/HolidayRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Holiday'
+          description: ''
+  /api/v1/holidays/{id}/:
+    get:
+      operationId: v1_holidays_retrieve
+      description: Public holidays (spec section 3.5). Timesheets read them; the admin
+        keeps them.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this holiday.
+        required: true
+      - in: query
+        name: reason
+        schema:
+          type: string
+        description: 'Required on DELETE: why the holiday goes. Kept in the history.'
+      - in: query
+        name: year
+        schema:
+          type: integer
+        description: Only this calendar year.
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Holiday'
+          description: ''
+    patch:
+      operationId: v1_holidays_partial_update
+      description: Public holidays (spec section 3.5). Timesheets read them; the admin
+        keeps them.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this holiday.
+        required: true
+      - in: query
+        name: reason
+        schema:
+          type: string
+        description: 'Required on DELETE: why the holiday goes. Kept in the history.'
+      - in: query
+        name: year
+        schema:
+          type: integer
+        description: Only this calendar year.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedHolidayRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedHolidayRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedHolidayRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Holiday'
+          description: ''
+    delete:
+      operationId: v1_holidays_destroy
+      description: Public holidays (spec section 3.5). Timesheets read them; the admin
+        keeps them.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this holiday.
+        required: true
+      - in: query
+        name: reason
+        schema:
+          type: string
+        description: 'Required on DELETE: why the holiday goes. Kept in the history.'
+      - in: query
+        name: year
+        schema:
+          type: integer
+        description: Only this calendar year.
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/settings/detection/:
+    get:
+      operationId: v1_settings_detection_list
+      description: The tolerances shift detection uses, one row per version.
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DetectionSettings'
+          description: ''
+    post:
+      operationId: v1_settings_detection_create
+      description: The tolerances shift detection uses, one row per version.
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DetectionSettingsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DetectionSettingsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DetectionSettingsRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetectionSettings'
+          description: ''
+  /api/v1/settings/detection/{id}/:
+    get:
+      operationId: v1_settings_detection_retrieve
+      description: The tolerances shift detection uses, one row per version.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this detection settings.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetectionSettings'
+          description: ''
+    patch:
+      operationId: v1_settings_detection_partial_update
+      description: The tolerances shift detection uses, one row per version.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this detection settings.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDetectionSettingsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDetectionSettingsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDetectionSettingsRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetectionSettings'
+          description: ''
+  /api/v1/settings/shift-templates/:
+    get:
+      operationId: v1_settings_shift_templates_list
+      description: 'Shift templates (M, A, N, D...): one row per version of each code.'
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ShiftTemplate'
+          description: ''
+    post:
+      operationId: v1_settings_shift_templates_create
+      description: 'Shift templates (M, A, N, D...): one row per version of each code.'
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShiftTemplateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ShiftTemplateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ShiftTemplateRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShiftTemplate'
+          description: ''
+  /api/v1/settings/shift-templates/{id}/:
+    get:
+      operationId: v1_settings_shift_templates_retrieve
+      description: 'Shift templates (M, A, N, D...): one row per version of each code.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this shift template.
+        required: true
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShiftTemplate'
+          description: ''
+    patch:
+      operationId: v1_settings_shift_templates_partial_update
+      description: 'Shift templates (M, A, N, D...): one row per version of each code.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this shift template.
+        required: true
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedShiftTemplateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedShiftTemplateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedShiftTemplateRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShiftTemplate'
+          description: ''
 components:
   schemas:
     AuditLog:
@@ -582,6 +954,126 @@ components:
       - name
       - nipt
       - timezone
+    DetectionSettings:
+      type: object
+      description: |-
+        What versioned settings share: the date a version starts, and when it may still change.
+
+        A version that has begun is history and never changes: a new version from a later
+        date replaces it. Before its date it can be corrected, with a reason.
+        `partition` names the fields that say which thing the versions are of.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        effective_from:
+          type: string
+          format: date
+        effective_to:
+          type: string
+          format: date
+          nullable: true
+          readOnly: true
+          description: Last day of this version, if a later one exists.
+        dedupe_window_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Duplicate scan window
+        start_tolerance_before_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        start_tolerance_after_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        end_tolerance_before_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        end_tolerance_after_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        min_shift_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        max_shift_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        allow_doubles:
+          type: boolean
+          title: Allow double shifts
+        use_104_as_fallback:
+          type: boolean
+          title: Use code 104 when 75 is missing
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - effective_from
+      - effective_to
+      - id
+    DetectionSettingsRequest:
+      type: object
+      description: |-
+        What versioned settings share: the date a version starts, and when it may still change.
+
+        A version that has begun is history and never changes: a new version from a later
+        date replaces it. Before its date it can be corrected, with a reason.
+        `partition` names the fields that say which thing the versions are of.
+      properties:
+        effective_from:
+          type: string
+          format: date
+        dedupe_window_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Duplicate scan window
+        start_tolerance_before_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        start_tolerance_after_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        end_tolerance_before_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        end_tolerance_after_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        min_shift_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        max_shift_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        allow_doubles:
+          type: boolean
+          title: Allow double shifts
+        use_104_as_fallback:
+          type: boolean
+          title: Use code 104 when 75 is missing
+        reason:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 1000
+      required:
+      - effective_from
     Employee:
       type: object
       description: |-
@@ -707,6 +1199,58 @@ components:
       - database
       - sha
       - status
+    Holiday:
+      type: object
+      description: '`reason` goes to the audit log only: optional when adding, required
+        to change.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        date:
+          type: string
+          format: date
+        name:
+          type: string
+          title: Emër
+          maxLength: 100
+        is_paid:
+          type: boolean
+          title: Paid
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - date
+      - id
+      - name
+    HolidayRequest:
+      type: object
+      description: '`reason` goes to the audit log only: optional when adding, required
+        to change.'
+      properties:
+        date:
+          type: string
+          format: date
+        name:
+          type: string
+          minLength: 1
+          title: Emër
+          maxLength: 100
+        is_paid:
+          type: boolean
+          title: Paid
+        reason:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 1000
+      required:
+      - date
+      - name
     LanguageEnum:
       enum:
       - sq
@@ -844,6 +1388,58 @@ components:
           minLength: 1
       required:
       - email
+    PatchedDetectionSettingsRequest:
+      type: object
+      description: |-
+        What versioned settings share: the date a version starts, and when it may still change.
+
+        A version that has begun is history and never changes: a new version from a later
+        date replaces it. Before its date it can be corrected, with a reason.
+        `partition` names the fields that say which thing the versions are of.
+      properties:
+        effective_from:
+          type: string
+          format: date
+        dedupe_window_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Duplicate scan window
+        start_tolerance_before_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        start_tolerance_after_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        end_tolerance_before_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        end_tolerance_after_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        min_shift_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        max_shift_minutes:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        allow_doubles:
+          type: boolean
+          title: Allow double shifts
+        use_104_as_fallback:
+          type: boolean
+          title: Use code 104 when 75 is missing
+        reason:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 1000
     PatchedEmployeeRequest:
       type: object
       description: |-
@@ -889,6 +1485,27 @@ components:
           writeOnly: true
           minLength: 1
           maxLength: 1000
+    PatchedHolidayRequest:
+      type: object
+      description: '`reason` goes to the audit log only: optional when adding, required
+        to change.'
+      properties:
+        date:
+          type: string
+          format: date
+        name:
+          type: string
+          minLength: 1
+          title: Emër
+          maxLength: 100
+        is_paid:
+          type: boolean
+          title: Paid
+        reason:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 1000
     PatchedMeRequest:
       type: object
       description: The signed-in user, with what they may do so the app can hide the
@@ -896,6 +1513,52 @@ components:
       properties:
         language:
           $ref: '#/components/schemas/LanguageEnum'
+    PatchedShiftTemplateRequest:
+      type: object
+      description: |-
+        What versioned settings share: the date a version starts, and when it may still change.
+
+        A version that has begun is history and never changes: a new version from a later
+        date replaces it. Before its date it can be corrected, with a reason.
+        `partition` names the fields that say which thing the versions are of.
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 8
+        name_sq:
+          type: string
+          minLength: 1
+          title: Name (Albanian)
+          maxLength: 64
+        name_en:
+          type: string
+          title: Name (English)
+          maxLength: 64
+        start_time:
+          type: string
+          format: time
+          title: Starts
+        end_time:
+          type: string
+          format: time
+          title: Ends
+        paid_minutes:
+          type: integer
+          maximum: 1440
+          minimum: 0
+          description: What the shift pays, breaks taken off.
+        is_active:
+          type: boolean
+          title: In use
+        effective_from:
+          type: string
+          format: date
+        reason:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 1000
     RoleEnum:
       enum:
       - owner
@@ -908,6 +1571,130 @@ components:
         * `office` - office
         * `shift_leader` - shift leader
         * `admin` - admin
+    ShiftTemplate:
+      type: object
+      description: |-
+        What versioned settings share: the date a version starts, and when it may still change.
+
+        A version that has begun is history and never changes: a new version from a later
+        date replaces it. Before its date it can be corrected, with a reason.
+        `partition` names the fields that say which thing the versions are of.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 8
+        name_sq:
+          type: string
+          title: Name (Albanian)
+          maxLength: 64
+        name_en:
+          type: string
+          title: Name (English)
+          maxLength: 64
+        start_time:
+          type: string
+          format: time
+          title: Starts
+        end_time:
+          type: string
+          format: time
+          title: Ends
+        crosses_midnight:
+          type: boolean
+          readOnly: true
+        duration_minutes:
+          type: integer
+          readOnly: true
+        paid_minutes:
+          type: integer
+          maximum: 1440
+          minimum: 0
+          description: What the shift pays, breaks taken off.
+        is_active:
+          type: boolean
+          title: In use
+        effective_from:
+          type: string
+          format: date
+        effective_to:
+          type: string
+          format: date
+          nullable: true
+          readOnly: true
+          description: Last day of this version, if a later one exists.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - code
+      - created_at
+      - crosses_midnight
+      - duration_minutes
+      - effective_from
+      - effective_to
+      - end_time
+      - id
+      - name_sq
+      - paid_minutes
+      - start_time
+    ShiftTemplateRequest:
+      type: object
+      description: |-
+        What versioned settings share: the date a version starts, and when it may still change.
+
+        A version that has begun is history and never changes: a new version from a later
+        date replaces it. Before its date it can be corrected, with a reason.
+        `partition` names the fields that say which thing the versions are of.
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 8
+        name_sq:
+          type: string
+          minLength: 1
+          title: Name (Albanian)
+          maxLength: 64
+        name_en:
+          type: string
+          title: Name (English)
+          maxLength: 64
+        start_time:
+          type: string
+          format: time
+          title: Starts
+        end_time:
+          type: string
+          format: time
+          title: Ends
+        paid_minutes:
+          type: integer
+          maximum: 1440
+          minimum: 0
+          description: What the shift pays, breaks taken off.
+        is_active:
+          type: boolean
+          title: In use
+        effective_from:
+          type: string
+          format: date
+        reason:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 1000
+      required:
+      - code
+      - effective_from
+      - end_time
+      - name_sq
+      - paid_minutes
+      - start_time
     StatusEnum:
       enum:
       - active

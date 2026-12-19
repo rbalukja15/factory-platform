@@ -24,6 +24,8 @@ urlpatterns = [
     path("api/v1/company/", current_company, name="current-company"),
     path("api/v1/audit/", AuditLogView.as_view(), name="audit-log"),
     path("api/v1/", include("people.urls")),
+    path("api/v1/", include("shifts.urls")),
+    path("api/v1/", include("timesheets.urls")),
     path("api/v1/auth/csrf/", CsrfView.as_view(), name="auth-csrf"),
     path("api/v1/auth/login/", LoginView.as_view(), name="auth-login"),
     path("api/v1/auth/logout/", LogoutView.as_view(), name="auth-logout"),

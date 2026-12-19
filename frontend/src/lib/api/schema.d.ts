@@ -251,6 +251,115 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/holidays/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Public holidays (spec section 3.5). Timesheets read them; the admin keeps them. */
+        get: operations["v1_holidays_list"];
+        put?: never;
+        /** @description Public holidays (spec section 3.5). Timesheets read them; the admin keeps them. */
+        post: operations["v1_holidays_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/holidays/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Public holidays (spec section 3.5). Timesheets read them; the admin keeps them. */
+        get: operations["v1_holidays_retrieve"];
+        put?: never;
+        post?: never;
+        /** @description Public holidays (spec section 3.5). Timesheets read them; the admin keeps them. */
+        delete: operations["v1_holidays_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Public holidays (spec section 3.5). Timesheets read them; the admin keeps them. */
+        patch: operations["v1_holidays_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/settings/detection/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The tolerances shift detection uses, one row per version. */
+        get: operations["v1_settings_detection_list"];
+        put?: never;
+        /** @description The tolerances shift detection uses, one row per version. */
+        post: operations["v1_settings_detection_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/detection/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The tolerances shift detection uses, one row per version. */
+        get: operations["v1_settings_detection_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description The tolerances shift detection uses, one row per version. */
+        patch: operations["v1_settings_detection_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/settings/shift-templates/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Shift templates (M, A, N, D...): one row per version of each code. */
+        get: operations["v1_settings_shift_templates_list"];
+        put?: never;
+        /** @description Shift templates (M, A, N, D...): one row per version of each code. */
+        post: operations["v1_settings_shift_templates_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/shift-templates/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Shift templates (M, A, N, D...): one row per version of each code. */
+        get: operations["v1_settings_shift_templates_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Shift templates (M, A, N, D...): one row per version of each code. */
+        patch: operations["v1_settings_shift_templates_partial_update"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -300,6 +409,62 @@ export interface components {
             readonly timezone: string;
             /** Language */
             readonly locale: components["schemas"]["LanguageEnum"];
+        };
+        /**
+         * @description What versioned settings share: the date a version starts, and when it may still change.
+         *
+         *     A version that has begun is history and never changes: a new version from a later
+         *     date replaces it. Before its date it can be corrected, with a reason.
+         *     `partition` names the fields that say which thing the versions are of.
+         */
+        DetectionSettings: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: date */
+            effective_from: string;
+            /**
+             * Format: date
+             * @description Last day of this version, if a later one exists.
+             */
+            readonly effective_to: string | null;
+            /** Duplicate scan window */
+            dedupe_window_minutes?: number;
+            start_tolerance_before_minutes?: number;
+            start_tolerance_after_minutes?: number;
+            end_tolerance_before_minutes?: number;
+            end_tolerance_after_minutes?: number;
+            min_shift_minutes?: number;
+            max_shift_minutes?: number;
+            /** Allow double shifts */
+            allow_doubles?: boolean;
+            /** Use code 104 when 75 is missing */
+            use_104_as_fallback?: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description What versioned settings share: the date a version starts, and when it may still change.
+         *
+         *     A version that has begun is history and never changes: a new version from a later
+         *     date replaces it. Before its date it can be corrected, with a reason.
+         *     `partition` names the fields that say which thing the versions are of.
+         */
+        DetectionSettingsRequest: {
+            /** Format: date */
+            effective_from: string;
+            /** Duplicate scan window */
+            dedupe_window_minutes?: number;
+            start_tolerance_before_minutes?: number;
+            start_tolerance_after_minutes?: number;
+            end_tolerance_before_minutes?: number;
+            end_tolerance_after_minutes?: number;
+            min_shift_minutes?: number;
+            max_shift_minutes?: number;
+            /** Allow double shifts */
+            allow_doubles?: boolean;
+            /** Use code 104 when 75 is missing */
+            use_104_as_fallback?: boolean;
+            reason?: string;
         };
         /**
          * @description An employee for the office screens.
@@ -366,6 +531,29 @@ export interface components {
             status: string;
             sha: string;
             database: string;
+        };
+        /** @description `reason` goes to the audit log only: optional when adding, required to change. */
+        Holiday: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: date */
+            date: string;
+            /** Emër */
+            name: string;
+            /** Paid */
+            is_paid?: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /** @description `reason` goes to the audit log only: optional when adding, required to change. */
+        HolidayRequest: {
+            /** Format: date */
+            date: string;
+            /** Emër */
+            name: string;
+            /** Paid */
+            is_paid?: boolean;
+            reason?: string;
         };
         /**
          * @description * `sq` - Shqip
@@ -435,6 +623,30 @@ export interface components {
             email: string;
         };
         /**
+         * @description What versioned settings share: the date a version starts, and when it may still change.
+         *
+         *     A version that has begun is history and never changes: a new version from a later
+         *     date replaces it. Before its date it can be corrected, with a reason.
+         *     `partition` names the fields that say which thing the versions are of.
+         */
+        PatchedDetectionSettingsRequest: {
+            /** Format: date */
+            effective_from?: string;
+            /** Duplicate scan window */
+            dedupe_window_minutes?: number;
+            start_tolerance_before_minutes?: number;
+            start_tolerance_after_minutes?: number;
+            end_tolerance_before_minutes?: number;
+            end_tolerance_after_minutes?: number;
+            min_shift_minutes?: number;
+            max_shift_minutes?: number;
+            /** Allow double shifts */
+            allow_doubles?: boolean;
+            /** Use code 104 when 75 is missing */
+            use_104_as_fallback?: boolean;
+            reason?: string;
+        };
+        /**
          * @description An employee for the office screens.
          *
          *     `reason` goes to the audit log only. It is required to change a record and
@@ -461,9 +673,50 @@ export interface components {
             is_shift_worker?: boolean;
             reason?: string;
         };
+        /** @description `reason` goes to the audit log only: optional when adding, required to change. */
+        PatchedHolidayRequest: {
+            /** Format: date */
+            date?: string;
+            /** Emër */
+            name?: string;
+            /** Paid */
+            is_paid?: boolean;
+            reason?: string;
+        };
         /** @description The signed-in user, with what they may do so the app can hide the rest. */
         PatchedMeRequest: {
             language?: components["schemas"]["LanguageEnum"];
+        };
+        /**
+         * @description What versioned settings share: the date a version starts, and when it may still change.
+         *
+         *     A version that has begun is history and never changes: a new version from a later
+         *     date replaces it. Before its date it can be corrected, with a reason.
+         *     `partition` names the fields that say which thing the versions are of.
+         */
+        PatchedShiftTemplateRequest: {
+            code?: string;
+            /** Name (Albanian) */
+            name_sq?: string;
+            /** Name (English) */
+            name_en?: string;
+            /**
+             * Starts
+             * Format: time
+             */
+            start_time?: string;
+            /**
+             * Ends
+             * Format: time
+             */
+            end_time?: string;
+            /** @description What the shift pays, breaks taken off. */
+            paid_minutes?: number;
+            /** In use */
+            is_active?: boolean;
+            /** Format: date */
+            effective_from?: string;
+            reason?: string;
         };
         /**
          * @description * `owner` - owner
@@ -473,6 +726,78 @@ export interface components {
          * @enum {string}
          */
         RoleEnum: "owner" | "office" | "shift_leader" | "admin";
+        /**
+         * @description What versioned settings share: the date a version starts, and when it may still change.
+         *
+         *     A version that has begun is history and never changes: a new version from a later
+         *     date replaces it. Before its date it can be corrected, with a reason.
+         *     `partition` names the fields that say which thing the versions are of.
+         */
+        ShiftTemplate: {
+            /** Format: uuid */
+            readonly id: string;
+            code: string;
+            /** Name (Albanian) */
+            name_sq: string;
+            /** Name (English) */
+            name_en?: string;
+            /**
+             * Starts
+             * Format: time
+             */
+            start_time: string;
+            /**
+             * Ends
+             * Format: time
+             */
+            end_time: string;
+            readonly crosses_midnight: boolean;
+            readonly duration_minutes: number;
+            /** @description What the shift pays, breaks taken off. */
+            paid_minutes: number;
+            /** In use */
+            is_active?: boolean;
+            /** Format: date */
+            effective_from: string;
+            /**
+             * Format: date
+             * @description Last day of this version, if a later one exists.
+             */
+            readonly effective_to: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description What versioned settings share: the date a version starts, and when it may still change.
+         *
+         *     A version that has begun is history and never changes: a new version from a later
+         *     date replaces it. Before its date it can be corrected, with a reason.
+         *     `partition` names the fields that say which thing the versions are of.
+         */
+        ShiftTemplateRequest: {
+            code: string;
+            /** Name (Albanian) */
+            name_sq: string;
+            /** Name (English) */
+            name_en?: string;
+            /**
+             * Starts
+             * Format: time
+             */
+            start_time: string;
+            /**
+             * Ends
+             * Format: time
+             */
+            end_time: string;
+            /** @description What the shift pays, breaks taken off. */
+            paid_minutes: number;
+            /** In use */
+            is_active?: boolean;
+            /** Format: date */
+            effective_from: string;
+            reason?: string;
+        };
         /**
          * @description * `active` - aktiv
          *     * `inactive` - inactive
@@ -853,6 +1178,334 @@ export interface operations {
                 };
                 content: {
                     "application/json": string[];
+                };
+            };
+        };
+    };
+    v1_holidays_list: {
+        parameters: {
+            query?: {
+                /** @description Required on DELETE: why the holiday goes. Kept in the history. */
+                reason?: string;
+                /** @description Only this calendar year. */
+                year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Holiday"][];
+                };
+            };
+        };
+    };
+    v1_holidays_create: {
+        parameters: {
+            query?: {
+                /** @description Required on DELETE: why the holiday goes. Kept in the history. */
+                reason?: string;
+                /** @description Only this calendar year. */
+                year?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HolidayRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["HolidayRequest"];
+                "multipart/form-data": components["schemas"]["HolidayRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Holiday"];
+                };
+            };
+        };
+    };
+    v1_holidays_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Required on DELETE: why the holiday goes. Kept in the history. */
+                reason?: string;
+                /** @description Only this calendar year. */
+                year?: number;
+            };
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this holiday. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Holiday"];
+                };
+            };
+        };
+    };
+    v1_holidays_destroy: {
+        parameters: {
+            query?: {
+                /** @description Required on DELETE: why the holiday goes. Kept in the history. */
+                reason?: string;
+                /** @description Only this calendar year. */
+                year?: number;
+            };
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this holiday. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    v1_holidays_partial_update: {
+        parameters: {
+            query?: {
+                /** @description Required on DELETE: why the holiday goes. Kept in the history. */
+                reason?: string;
+                /** @description Only this calendar year. */
+                year?: number;
+            };
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this holiday. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedHolidayRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedHolidayRequest"];
+                "multipart/form-data": components["schemas"]["PatchedHolidayRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Holiday"];
+                };
+            };
+        };
+    };
+    v1_settings_detection_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetectionSettings"][];
+                };
+            };
+        };
+    };
+    v1_settings_detection_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DetectionSettingsRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DetectionSettingsRequest"];
+                "multipart/form-data": components["schemas"]["DetectionSettingsRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetectionSettings"];
+                };
+            };
+        };
+    };
+    v1_settings_detection_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this detection settings. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetectionSettings"];
+                };
+            };
+        };
+    };
+    v1_settings_detection_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this detection settings. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedDetectionSettingsRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedDetectionSettingsRequest"];
+                "multipart/form-data": components["schemas"]["PatchedDetectionSettingsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetectionSettings"];
+                };
+            };
+        };
+    };
+    v1_settings_shift_templates_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftTemplate"][];
+                };
+            };
+        };
+    };
+    v1_settings_shift_templates_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShiftTemplateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ShiftTemplateRequest"];
+                "multipart/form-data": components["schemas"]["ShiftTemplateRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftTemplate"];
+                };
+            };
+        };
+    };
+    v1_settings_shift_templates_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this shift template. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftTemplate"];
+                };
+            };
+        };
+    };
+    v1_settings_shift_templates_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this shift template. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedShiftTemplateRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedShiftTemplateRequest"];
+                "multipart/form-data": components["schemas"]["PatchedShiftTemplateRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftTemplate"];
                 };
             };
         };

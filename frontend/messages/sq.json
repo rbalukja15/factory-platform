@@ -14,7 +14,8 @@
     "lightMode": "Modaliteti i ndritshëm",
     "logout": "Dil",
     "account": "Llogaria",
-    "employees": "Punonjësit"
+    "employees": "Punonjësit",
+    "settings": "Cilësimet"
   },
   "home": {
     "title": "Mirë se vini",
@@ -142,5 +143,146 @@
     "empty": "bosh",
     "retry": "Provo përsëri",
     "loading": "Duke ngarkuar…"
+  },
+  "settings": {
+    "title": "Cilësimet",
+    "subtitle": "Rregullat me të cilat punon aplikacioni. Çdo ndryshim fillon nga një datë që zgjidhni; versionet e mëparshme mbeten.",
+    "forbidden": "Vetëm administratori mund t'i hapë cilësimet.",
+    "loading": "Duke ngarkuar…",
+    "notFound": "Kjo nuk ekziston ose i përket një kompanie tjetër.",
+    "retry": "Provo përsëri",
+    "cancel": "Anulo",
+    "save": "Ruaj",
+    "saving": "Duke ruajtur…",
+    "nothingChanged": "Asgjë nuk ka ndryshuar.",
+    "newVersion": "Version i ri",
+    "from": "nga",
+    "until": "deri më",
+    "yes": "Po",
+    "no": "Jo",
+    "reason": "Arsyeja e ndryshimit",
+    "reasonOptional": "Arsyeja (opsionale)",
+    "reasonHelp": "Ruhet në histori bashkë me ndryshimin.",
+    "hub": {
+      "shiftTemplates": {
+        "title": "Turnet",
+        "description": "Fillimi, mbarimi dhe koha e paguar e çdo turni"
+      },
+      "detection": {
+        "title": "Tolerancat e zbulimit",
+        "description": "Si lidhen skanimet me turnet"
+      },
+      "holidays": {
+        "title": "Festat zyrtare",
+        "description": "Ditët që numërohen festë, sipas vitit"
+      }
+    },
+    "help": {
+      "effectiveFrom": "Dita e parë kur vlejnë vlerat e reja. Ditët para saj mbajnë të vjetrat."
+    },
+    "errors": {
+      "offline": "Serveri nuk përgjigjet. Kontrolloni lidhjen dhe provoni përsëri.",
+      "forbidden": "Nuk keni të drejtë të ndryshoni cilësimet.",
+      "server": "Diçka shkoi keq në server. Provoni përsëri ose njoftoni administratorin.",
+      "save": "Nuk u ruajt. Kontrolloni fushat me të kuqe.",
+      "required": "E detyrueshme.",
+      "code": "Deri në 8 shkronja të mëdha ose shifra.",
+      "sameTime": "Turni ka nevojë për ora fillimi dhe mbarimi të ndryshme.",
+      "minutes": "Një numër i plotë minutash, 0 ose më shumë.",
+      "moreThanShift": "Më shumë se sa zgjat turni.",
+      "tooLarge": "Shumë i madh.",
+      "maxAboveMin": "Duhet të jetë më i gjatë se turni më i shkurtër.",
+      "reasonRequired": "Tregoni pse po e ndryshoni.",
+      "dateTaken": "Ka tashmë një version nga kjo datë.",
+      "holidayTaken": "Ka tashmë një festë në këtë ditë.",
+      "notInForce": "Ky version ka filluar tashmë. Shtoni një version të ri nga një datë më e vonë."
+    },
+    "state": {
+      "current": "Në fuqi",
+      "planned": "I planifikuar",
+      "past": "I kaluar"
+    },
+    "templates": {
+      "title": "Turnet",
+      "subtitle": "Çdo ndryshim është një version i ri nga një datë. Ai në fuqi është i shënuar; të planifikuarit ende mund të korrigjohen.",
+      "newShift": "Turn i ri",
+      "newVersion": "Version i ri i turnit {code}",
+      "newVersionHelp": "Fillon nga versioni më i fundit. Ndryshoni çfarë duhet dhe zgjidhni ditën e parë.",
+      "correct": "Korrigjo turnin {code}",
+      "nextDay": "(një ditë më pas)",
+      "paid": "{time} të paguara",
+      "notInUse": "jo në përdorim",
+      "emptyTitle": "Ende pa turne",
+      "emptyDescription": "Kërkojini administratorit të ngarkojë cilësimet fillestare, ose shtoni një turn.",
+      "fields": {
+        "code": "Kodi",
+        "name_sq": "Emri (shqip)",
+        "name_en": "Emri (anglisht)",
+        "start_time": "Fillon",
+        "end_time": "Mbaron",
+        "paid_minutes": "Minuta të paguara",
+        "is_active": "Në përdorim",
+        "effective_from": "Në fuqi nga"
+      },
+      "help": {
+        "code": "Një shkronjë ose numër i shkurtër, p.sh. M, A, N ose D.",
+        "end_time": "Më herët se fillimi do të thotë se turni mbaron të nesërmen.",
+        "paid_minutes": "Sa paguhet turni, pa pauzat (480 = 8 orë).",
+        "is_active": "Joaktiv e fsheh turnin nga puna e re; e kaluara nuk preket."
+      }
+    },
+    "detection": {
+      "title": "Tolerancat e zbulimit",
+      "subtitle": "Si bëhen turne nga skanimet. Të gjitha kohët janë në minuta.",
+      "newVersion": "Version i ri",
+      "newVersionHelp": "Fillon nga versioni në fuqi. Ndryshoni çfarë duhet dhe zgjidhni ditën e parë.",
+      "correct": "Korrigjo këtë version",
+      "emptyTitle": "Ende pa cilësime",
+      "emptyDescription": "Kërkojini administratorit të ngarkojë cilësimet fillestare.",
+      "inForce": "Në fuqi sot",
+      "versions": "Versionet",
+      "fields": {
+        "dedupe_window_minutes": "Dritarja e skanimeve të dyfishta",
+        "start_tolerance_before_minutes": "Fillimi: ardhje e hershme",
+        "start_tolerance_after_minutes": "Fillimi: ardhje me vonesë",
+        "end_tolerance_before_minutes": "Mbarimi: largim i hershëm",
+        "end_tolerance_after_minutes": "Mbarimi: largim me vonesë",
+        "min_shift_minutes": "Turni më i shkurtër",
+        "max_shift_minutes": "Turni më i gjatë",
+        "allow_doubles": "Lejo turne të dyfishta",
+        "use_104_as_fallback": "Përdor kodin 104 kur mungon 75",
+        "effective_from": "Në fuqi nga"
+      },
+      "help": {
+        "dedupe_window_minutes": "Skanimet më afër se kjo kohë numërohen si një.",
+        "start_tolerance_before_minutes": "Sa kohë para fillimit të turnit një skanim ende i përket atij turni.",
+        "start_tolerance_after_minutes": "Sa kohë pas fillimit të turnit një skanim ende numërohet si fillim.",
+        "end_tolerance_before_minutes": "Sa kohë para mbarimit të turnit një skanim ende numërohet si mbarim.",
+        "end_tolerance_after_minutes": "Sa kohë pas mbarimit të turnit një skanim ende numërohet si mbarim.",
+        "min_shift_minutes": "Dy skanime më afër se kjo kohë nuk formojnë turn.",
+        "max_shift_minutes": "Dy skanime më larg se kjo kohë nuk formojnë një turn.",
+        "allow_doubles": "Dikush mund të bëjë dy turne radhazi, p.sh. mëngjes dhe pasdite.",
+        "use_104_as_fallback": "Një skanim me kodin 104 zëvendëson atë të zakonshmin kur ai mungon."
+      }
+    },
+    "holidays": {
+      "title": "Festat zyrtare",
+      "subtitle": "Ditët që numërohen festë. Bajramet ndjekin hënën: konfirmojini çdo vit.",
+      "new": "Shto festë",
+      "edit": "Ndrysho {name}",
+      "remove": "Hiq",
+      "year": "Viti",
+      "unpaid": "Pa pagesë",
+      "emptyTitle": "Asnjë festë për {year}",
+      "emptyDescription": "Kërkojini administratorit të ngarkojë festat e këtij viti, ose shtoni një nga një.",
+      "fields": {
+        "date": "Data",
+        "name": "Emri",
+        "is_paid": "E paguar"
+      },
+      "help": {
+        "is_paid": "Joaktive kur dita nuk paguhet nëse askush nuk punon."
+      }
+    }
   }
 }

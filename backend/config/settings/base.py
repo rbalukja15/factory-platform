@@ -46,6 +46,8 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "core",
     "people",
+    "shifts",
+    "timesheets",
 ]
 
 MIDDLEWARE = [

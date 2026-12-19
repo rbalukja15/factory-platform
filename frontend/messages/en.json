@@ -14,7 +14,8 @@
     "lightMode": "Light mode",
     "logout": "Sign out",
     "account": "Account",
-    "employees": "Employees"
+    "employees": "Employees",
+    "settings": "Settings"
   },
   "home": {
     "title": "Welcome",
@@ -142,5 +143,146 @@
     "empty": "empty",
     "retry": "Try again",
     "loading": "Loading…"
+  },
+  "settings": {
+    "title": "Settings",
+    "subtitle": "Rules the app works by. A change starts on a date you choose; earlier versions stay.",
+    "forbidden": "Only the admin may open settings.",
+    "loading": "Loading…",
+    "notFound": "This does not exist or belongs to another company.",
+    "retry": "Try again",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saving": "Saving…",
+    "nothingChanged": "Nothing has changed.",
+    "newVersion": "New version",
+    "from": "from",
+    "until": "until",
+    "yes": "Yes",
+    "no": "No",
+    "reason": "Reason for the change",
+    "reasonOptional": "Reason (optional)",
+    "reasonHelp": "Kept in the history with the change.",
+    "hub": {
+      "shiftTemplates": {
+        "title": "Shifts",
+        "description": "Start, end and paid time of each shift"
+      },
+      "detection": {
+        "title": "Detection tolerances",
+        "description": "How scans are matched to shifts"
+      },
+      "holidays": {
+        "title": "Public holidays",
+        "description": "Days counted as holidays, by year"
+      }
+    },
+    "help": {
+      "effectiveFrom": "The first day the new values apply. Earlier days keep the old ones."
+    },
+    "errors": {
+      "offline": "The server is not responding. Check the connection and try again.",
+      "forbidden": "You may not change settings.",
+      "server": "Something went wrong on the server. Try again, or tell the admin.",
+      "save": "Not saved. Check the fields marked in red.",
+      "required": "Required.",
+      "code": "Up to 8 capital letters or digits.",
+      "sameTime": "The shift needs different start and end times.",
+      "minutes": "A whole number of minutes, 0 or more.",
+      "moreThanShift": "More than the shift lasts.",
+      "tooLarge": "Too large.",
+      "maxAboveMin": "Must be longer than the shortest shift.",
+      "reasonRequired": "Say why you are changing this.",
+      "dateTaken": "There is already a version from this date.",
+      "holidayTaken": "There is already a holiday on this day.",
+      "notInForce": "This version has already started. Add a new version from a later date instead."
+    },
+    "state": {
+      "current": "In force",
+      "planned": "Planned",
+      "past": "Past"
+    },
+    "templates": {
+      "title": "Shifts",
+      "subtitle": "Each change is a new version from a date. The one in force is marked; planned ones can still be corrected.",
+      "newShift": "New shift",
+      "newVersion": "New version of shift {code}",
+      "newVersionHelp": "Starts from the newest version. Change what differs and choose the first day.",
+      "correct": "Correct shift {code}",
+      "nextDay": "(next day)",
+      "paid": "{time} paid",
+      "notInUse": "not in use",
+      "emptyTitle": "No shifts yet",
+      "emptyDescription": "Ask the admin to load the starting settings, or add a shift.",
+      "fields": {
+        "code": "Code",
+        "name_sq": "Name (Albanian)",
+        "name_en": "Name (English)",
+        "start_time": "Starts",
+        "end_time": "Ends",
+        "paid_minutes": "Paid minutes",
+        "is_active": "In use",
+        "effective_from": "Effective from"
+      },
+      "help": {
+        "code": "A short letter or number, such as M, A, N or D.",
+        "end_time": "Earlier than the start means the shift ends the next day.",
+        "paid_minutes": "What the shift pays, breaks taken off (480 = 8 hours).",
+        "is_active": "Off hides the shift from new work; the past is untouched."
+      }
+    },
+    "detection": {
+      "title": "Detection tolerances",
+      "subtitle": "How scans become shifts. All times are in minutes.",
+      "newVersion": "New version",
+      "newVersionHelp": "Starts from the version in force. Change what differs and choose the first day.",
+      "correct": "Correct this version",
+      "emptyTitle": "No settings yet",
+      "emptyDescription": "Ask the admin to load the starting settings.",
+      "inForce": "In force today",
+      "versions": "Versions",
+      "fields": {
+        "dedupe_window_minutes": "Duplicate scan window",
+        "start_tolerance_before_minutes": "Start: early arrival",
+        "start_tolerance_after_minutes": "Start: late arrival",
+        "end_tolerance_before_minutes": "End: early leaving",
+        "end_tolerance_after_minutes": "End: late leaving",
+        "min_shift_minutes": "Shortest shift",
+        "max_shift_minutes": "Longest shift",
+        "allow_doubles": "Allow double shifts",
+        "use_104_as_fallback": "Use code 104 when 75 is missing",
+        "effective_from": "Effective from"
+      },
+      "help": {
+        "dedupe_window_minutes": "Scans closer together than this count as one.",
+        "start_tolerance_before_minutes": "How long before a shift starts a scan still counts for it.",
+        "start_tolerance_after_minutes": "How long after a shift starts a scan still counts as its start.",
+        "end_tolerance_before_minutes": "How long before a shift ends a scan still counts as its end.",
+        "end_tolerance_after_minutes": "How long after a shift ends a scan still counts as its end.",
+        "min_shift_minutes": "Two scans closer than this are not a shift.",
+        "max_shift_minutes": "Two scans further apart than this are not one shift.",
+        "allow_doubles": "Someone may work two shifts in a row, such as morning and afternoon.",
+        "use_104_as_fallback": "A scan with code 104 stands in when the usual one is missing."
+      }
+    },
+    "holidays": {
+      "title": "Public holidays",
+      "subtitle": "Days counted as holidays. The Eid dates follow the moon: confirm them each year.",
+      "new": "Add holiday",
+      "edit": "Change {name}",
+      "remove": "Remove",
+      "year": "Year",
+      "unpaid": "Unpaid",
+      "emptyTitle": "No holidays for {year}",
+      "emptyDescription": "Ask the admin to load the holidays for this year, or add them one by one.",
+      "fields": {
+        "date": "Date",
+        "name": "Name",
+        "is_paid": "Paid"
+      },
+      "help": {
+        "is_paid": "Off when the day is not paid if nobody works."
+      }
+    }
   }
 }

@@ -329,6 +329,23 @@ ENDPOINTS = [
         {Role.OFFICE, Role.ADMIN},
         f"?object_type=people.employee&object_id={uuid.uuid4()}",
     ),
+    # Settings are the admin's; everyone who sees timesheets reads the holidays.
+    ("shift-template-list", "get", {Role.ADMIN}, ""),
+    ("detection-settings-list", "get", {Role.ADMIN}, ""),
+    ("holiday-list", "get", set(Role), ""),
+    (
+        "audit-log",
+        "get",
+        {Role.ADMIN},
+        f"?object_type=shifts.shifttemplate&object_id={uuid.uuid4()}",
+    ),
+    (
+        "audit-log",
+        "get",
+        {Role.ADMIN},
+        f"?object_type=shifts.detectionsettings&object_id={uuid.uuid4()}",
+    ),
+    ("audit-log", "get", {Role.ADMIN}, f"?object_type=timesheets.holiday&object_id={uuid.uuid4()}"),
 ]
 
 
