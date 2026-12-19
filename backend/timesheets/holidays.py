@@ -21,10 +21,11 @@ FIXED = (
     (12, 25, "Krishtlindjet"),
 )
 
-# (Fitër Bajrami, Kurban Bajrami). Approximate: to confirm with the accountant each year.
+# (Fitër Bajrami, Kurban Bajrami). 2027 is from the Bank of Albania calendar (it may still
+# change with the moon); 2026 is approximate. Confirm with the accountant each year.
 EID = {
     2026: (datetime.date(2026, 3, 20), datetime.date(2026, 5, 27)),
-    2027: (datetime.date(2027, 3, 10), datetime.date(2027, 5, 17)),
+    2027: (datetime.date(2027, 3, 9), datetime.date(2027, 5, 16)),
 }
 
 

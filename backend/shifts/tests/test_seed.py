@@ -19,7 +19,7 @@ def run(*args) -> str:
     return out.getvalue()
 
 
-def test_seeds_the_four_shifts_the_tolerances_and_the_holidays(company_a):
+def test_seeds_the_three_shifts_the_tolerances_and_the_holidays(company_a):
     run(str(company_a.pk), "--year", "2027")
 
     shifts = {t.code: (t.start_time, t.end_time) for t in ShiftTemplate.objects.all()}
@@ -27,12 +27,24 @@ def test_seeds_the_four_shifts_the_tolerances_and_the_holidays(company_a):
         "M": (datetime.time(6), datetime.time(14)),
         "A": (datetime.time(14), datetime.time(22)),
         "N": (datetime.time(22), datetime.time(6)),
-        "D": (datetime.time(7), datetime.time(15, 30)),
     }
-    assert DetectionSettings.objects.get().dedupe_window_minutes == 3
+    detection = DetectionSettings.objects.get()
+    assert detection.dedupe_window_minutes == 3
+    assert (
+        detection.start_tolerance_before_minutes,
+        detection.start_tolerance_after_minutes,
+        detection.end_tolerance_before_minutes,
+        detection.end_tolerance_after_minutes,
+    ) == (15, 15, 15, 15)
+    assert (detection.min_shift_minutes, detection.max_shift_minutes) == (120, 1020)
+    assert detection.allow_doubles is True
+    assert set(ShiftTemplate.objects.values_list("paid_minutes", flat=True)) == {480}
     days = set(Holiday.objects.values_list("date", flat=True))
     assert datetime.date(2027, 1, 1) in days
     assert datetime.date(2027, 5, 2) in days  # Orthodox Easter
+    assert datetime.date(2027, 3, 9) in days  # Fitër Bajrami, Bank of Albania calendar
+    assert datetime.date(2027, 5, 16) in days  # Kurban Bajrami
+    assert datetime.date(2027, 3, 10) not in days
     assert all(day.year == 2027 for day in days)
     assert AuditLog.objects.filter(actor_label="seed_company_settings").count() >= 6
 
