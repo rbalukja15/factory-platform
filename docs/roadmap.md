@@ -6,14 +6,16 @@ Labels: `backend`, `frontend`, `infra`, `data`, `needs-input` (waiting on the fa
 
 ## December dry run
 Goal: test the full capture path on real punches before counting starts on 1 January, so January cannot be lost. Due 8 January: the capture path must be live by 28 December, and the December check (M3-2, D-1) finishes in the first week of January, before the first January data is relied on.
-Done when: every scan since the switch-over is in the app, December is imported, and the factory has confirmed detected shifts for 10-15 people over one week (or every mismatch has a fix or a test case).
+Done when: every scan from 1 December to the end of the dry run is in the app (by live push from the day it is switched on, by CSV import before that), December is imported, and the factory has confirmed detected shifts for 10-15 people over one week (or every mismatch has a fix or a test case).
 
 This milestone borrows tickets from the milestones below; on GitHub they sit in this milestone, and their titles keep their original numbers:
 - By 28 December: D-2 counting start date, M0-5 production server, M0-6 backups and monitoring, M1-4 employees, M2-1 device, M2-2 real payload, M2-3 ingest endpoint, M2-4 employee matching, M2-7 import December, M2-8 terminal pushing live
 - By 8 January: M3-1 synthetic fixtures, M3-2 detection core, D-1 below
 - Can wait for January: M2-5 VPN and M2-6 nightly backfill, because push plus the import covers the gap
 
-If push is not live by 28 December, nothing is lost: import all of December by CSV (M2-7), run D-1 on it, and switch the terminal to live push in January. January punches stay on the terminal until then, and the monthly safety copy covers its limited memory.
+Order for the 28 December list: D-2 and M1-4, then M0-5, then M2-1, M2-3 and M2-4, then M2-2 and M2-8. M2-7 (CSV import) only needs M1-4 and M2-4 and does not need the server to be public. M0-6 must be in place before live push stores real data. Decide on 24 December: if the server is not up by then, take the fallback below.
+
+If push is not live by 28 December, nothing is lost: import all of December by CSV (M2-7), repeating the import after 31 December so the last days are included, run D-1 on it, and switch the terminal to live push in January. January punches stay on the terminal until then, and the monthly safety copy covers its limited memory.
 
 ### D-2 Add the counting start date to Company
 Labels: backend
@@ -23,7 +25,7 @@ M1-1 built `core.Company` before this was decided, so add the field now: `counti
 - Migration adds the field; the factory's company has 2027-01-01
 - Changing it is audited
 - Exists before M2-7 imports December
-- One rule for every later ticket: per-day results before `counting_starts_on` (shifts, exceptions, Today, corrections, metrics, timesheets, pay) are never shown to shift leaders or counted. M3-3 stores those shifts with `dry_run = true`, so screens filter one flag; only D-1's report reads them
+- One rule for every later ticket: nothing before `counting_starts_on` is stored as a shift, exception, timesheet day or pay line. Punches before it stay stored unchanged. Only D-1 runs the detection core on them, in memory, for its report
 
 ### D-1 Check December detection with the factory
 Labels: data, needs-input
@@ -253,7 +255,7 @@ Labels: backend
 WorkedShift and ShiftException models; recompute affected employees and window when punches arrive, corrections are made or settings change. Corrected and manual shifts are never overwritten. Spec §3.4, §5.8.
 
 **Acceptance criteria**
-- Shifts with a business date before `Company.counting_starts_on` are stored with `dry_run = true`; every screen, metric and timesheet excludes them (see D-2)
+- Recompute never creates shifts or exceptions with a business date before `Company.counting_starts_on` (see D-2)
 - A late-arriving backfill punch updates the affected shift and closes the exception it fixes
 - Recompute is idempotent
 
@@ -262,7 +264,6 @@ Labels: frontend, backend
 Mobile list of open exceptions for the leader's people, grouped by day, with the punches around each one and three actions: add the missing time, confirm as is, mark absence. Spec §6.
 
 **Acceptance criteria**
-- Days before `Company.counting_starts_on` (the December dry run) never show here; shift leaders only see real exceptions
 - Each action takes at most two taps plus a reason
 - Every action is audited and triggers recompute
 - Works on a mid-range Android phone over mobile data
@@ -288,7 +289,6 @@ Labels: backend
 09:00 in-app summary per shift leader; weekly exceptions per 100 shifts on the dashboard.
 
 **Acceptance criteria**
-- Days before `Company.counting_starts_on` are left out of the summary and the metric
 - Metric visible per week since go-live
 - Summary lists only that leader's people
 
