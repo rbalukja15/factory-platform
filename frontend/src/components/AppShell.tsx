@@ -10,6 +10,7 @@ import {
   GroupsOutlined as EmployeesIcon,
   LightMode as LightModeIcon,
   Logout as LogoutIcon,
+  SettingsOutlined as SettingsIcon,
   Today as TodayIcon,
   Translate as LanguageIcon,
 } from '@mui/icons-material';
@@ -25,9 +26,10 @@ const DRAWER_COLLAPSED_KEY = 'factory:drawer-collapsed:v1';
 const LANGUAGE_NAMES: Record<Locale, string> = { sq: 'Shqip', en: 'English' };
 
 /** Sidebar destinations, in order, each with the capability it needs (none: everyone). */
-const DESTINATIONS: { href: string; labelKey: 'today' | 'employees'; icon: ReactNode; needs?: Capability }[] = [
+const DESTINATIONS: { href: string; labelKey: 'today' | 'employees' | 'settings'; icon: ReactNode; needs?: Capability }[] = [
   { href: '/', labelKey: 'today', icon: <TodayIcon /> },
   { href: '/employees', labelKey: 'employees', icon: <EmployeesIcon />, needs: 'view_employees' },
+  { href: '/settings', labelKey: 'settings', icon: <SettingsIcon />, needs: 'manage_system' },
 ];
 
 /**

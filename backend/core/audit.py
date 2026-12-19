@@ -33,6 +33,10 @@ READ_CAPABILITY: dict[str, Capability] = {
     # Office and admin only: a history holds every old value and reason, so shift
     # leaders, who may read the list, do not see it (Mario, 2026-12-19).
     "people.employee": Capability.EDIT_EMPLOYEES,
+    # Settings: the admin, like the rest of Settings (spec section 9).
+    "shifts.shifttemplate": Capability.MANAGE_SYSTEM,
+    "shifts.detectionsettings": Capability.MANAGE_SYSTEM,
+    "timesheets.holiday": Capability.MANAGE_SYSTEM,
 }
 
 # Never copied into the log, whatever the model.
