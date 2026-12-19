@@ -91,6 +91,9 @@ class RawEvent(CompanyScopedModel):
         ordering = ("received_at", "id")
         indexes = (models.Index(fields=["device", "received_at"]),)
 
+    def delete(self, *args, **kwargs):
+        raise ValueError("A raw event is never deleted.")
+
     def save(self, *args, **kwargs) -> None:
         if not self._state.adding:
             raise ValueError("A raw event is never edited.")

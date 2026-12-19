@@ -162,6 +162,8 @@ def test_no_queryset_path_edits_or_deletes_a_raw_event(device) -> None:
         events.bulk_update(list(events), ["body"])
     with pytest.raises(ValueError, match="never deleted"):
         events.delete()
+    with pytest.raises(ValueError, match="never deleted"):
+        events.get().delete()
     assert [bytes(e.body) for e in RawEvent.objects.all()] == [b"{}"]
 
 
@@ -186,3 +188,20 @@ def test_the_console_handler_redacts_every_logger() -> None:
 
     RedactIngestToken().filter(record)
     assert record.getMessage() == "Bad: /api/ingest/hikvision/REDACTED/"
+
+
+def test_a_chunked_body_without_content_length_is_stored_whole(device) -> None:
+    import io
+
+    from django.test import RequestFactory
+
+    from attendance.views import ingest_hikvision
+
+    _, token = device
+    request = RequestFactory().post("/x", data=b"", content_type="application/json", secure=True)
+    request.META.pop("CONTENT_LENGTH", None)
+    request.META["HTTP_TRANSFER_ENCODING"] = "chunked"
+    request.META["wsgi.input"] = io.BytesIO(b'{"a": 1}')
+    response = ingest_hikvision(request, token)
+    assert response.status_code == 200
+    assert bytes(RawEvent.objects.get().body) == b'{"a": 1}'

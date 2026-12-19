@@ -33,7 +33,11 @@ def ingest_hikvision(request: HttpRequest, token: str) -> HttpResponse:
         return HttpResponse(status=404)
     # Read the stream ourselves: request.body would apply the site-wide form limit (2.5 MB),
     # which a body with a face image can exceed. One more byte tells "at the limit" from over it.
-    body = request.read(settings.INGEST_MAX_BODY_BYTES + 1)
+    # A chunked push has no Content-Length, which Django reads as an empty body: take the
+    # server's own input stream then, so the event is not stored empty and answered 200.
+    chunked = "chunked" in request.headers.get("Transfer-Encoding", "").lower()
+    stream = request.META["wsgi.input"] if chunked else request
+    body = stream.read(settings.INGEST_MAX_BODY_BYTES + 1)
     if len(body) > settings.INGEST_MAX_BODY_BYTES:
         return HttpResponse(status=413)
     RawEvent.objects.create(
