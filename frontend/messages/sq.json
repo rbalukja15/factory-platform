@@ -131,7 +131,8 @@
       "forbidden": "Nuk keni të drejtë të ndryshoni punonjësit.",
       "save": "Nuk u ruajt. Kontrolloni fushat me të kuqe.",
       "offline": "Serveri nuk përgjigjet. Kontrolloni lidhjen dhe provoni përsëri.",
-      "onlyLeftHasDate": "Vetëm kush është larguar ka datë largimi."
+      "onlyLeftHasDate": "Vetëm kush është larguar ka datë largimi.",
+      "server": "Diçka shkoi keq në server. Provoni përsëri ose njoftoni administratorin."
     },
     "action": {
       "create": "U shtua",

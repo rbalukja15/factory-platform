@@ -17,6 +17,7 @@ import {
 } from '@mui/material';
 import { PageHeader, Panel } from '@rbalukja15/ui-components';
 import { api } from '@/lib/api/client';
+import { loginUrl } from '@/lib/auth';
 import {
   checkForm,
   emptyForm,
@@ -42,7 +43,7 @@ const MAX_LENGTH: Partial<Record<keyof Form, number>> = {
 };
 
 type ServerErrors = Partial<Record<keyof Form, string>>;
-type Problem = 'save' | 'offline' | 'forbidden' | 'nothingChanged';
+type Problem = 'save' | 'offline' | 'forbidden' | 'server' | 'nothingChanged';
 
 /** The first message of each field in a DRF 400 body. */
 function serverErrors(body: unknown): ServerErrors {
@@ -118,7 +119,11 @@ export default function EmployeeForm({ employee }: { employee?: Employee }) {
       if (response.status === 400) {
         setServer(serverErrors(error));
         setProblem('save');
-      } else setProblem(response.status === 403 ? 'forbidden' : 'offline');
+      } else if (response.status === 401) {
+        // The session ended: sign in again and come back to this form.
+        router.replace(loginUrl(window.location.pathname));
+        return;
+      } else setProblem(response.status === 403 ? 'forbidden' : 'server');
     } catch {
       setProblem('offline');
     }
