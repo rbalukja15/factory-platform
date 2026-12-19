@@ -139,7 +139,7 @@ class Command(BaseCommand):
                 for field, value in values.items():
                     setattr(employee, field, value)
                 employee.full_clean()
-                planned.append((employee, before))
+                planned.append((employee, before, list(values)))
             except RowError as exc:
                 errors.append(f"line {line}: {exc}")
             except ValidationError as exc:
@@ -150,7 +150,7 @@ class Command(BaseCommand):
 
         counts = {"created": 0, "updated": 0, "unchanged": 0}
         with transaction.atomic():
-            for employee, before in planned:
+            for employee, before, fields in planned:
                 if before is None:
                     employee.save()
                     audit.record(
@@ -158,7 +158,8 @@ class Command(BaseCommand):
                     )
                     counts["created"] += 1
                 elif (after := audit.snapshot(employee)) != before:
-                    employee.save()
+                    # Only what the file set: an edit made in the app meanwhile survives.
+                    employee.save(update_fields=[*fields, "updated_at"])
                     audit.record(ACTOR, "update", employee, before, after, reason=reason)
                     counts["updated"] += 1
                 else:

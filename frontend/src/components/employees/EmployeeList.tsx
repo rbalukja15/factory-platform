@@ -85,7 +85,8 @@ export default function EmployeeList() {
       })
       .catch(() => ({ data: undefined }));
     setState((current) =>
-      current?.status !== 'ready'
+      // A late answer for an older search or filter must not join the new results.
+      current?.status !== 'ready' || current.key !== key
         ? current
         : data
           ? { ...current, employees: [...current.employees, ...data.results], next: data.next ?? null, loadingMore: false }

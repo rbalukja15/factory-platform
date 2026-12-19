@@ -153,3 +153,22 @@ def test_a_one_word_name_keeps_the_last_name(csv_file, company_a):
     output = run(csv_file("employeeNoString,name\n1,Arben\n"))
     assert "unchanged 1" in output
     assert Employee.objects.get().last_name == "Hoxha"
+
+
+def test_an_edit_made_during_the_import_is_not_overwritten(csv_file, company_a, monkeypatch):
+    employee = Employee.objects.create(
+        company=company_a, external_no="1", first_name="Arben", department="Prodhim"
+    )
+    real_full_clean = Employee.full_clean
+
+    def full_clean_then_an_office_edit(self, *args, **kwargs):
+        real_full_clean(self, *args, **kwargs)
+        # The office changes the department after the import has read the row.
+        Employee.objects.filter(pk=employee.pk).update(department="Zyra")
+
+    monkeypatch.setattr(Employee, "full_clean", full_clean_then_an_office_edit)
+
+    run(csv_file("external_no,first_name\n1,Arbeni\n"))
+
+    employee.refresh_from_db()
+    assert (employee.first_name, employee.department) == ("Arbeni", "Zyra")
