@@ -1,6 +1,7 @@
 """Devices: hashed ingest token, shown once in the admin; health numbers (M2-1)."""
 
 import datetime
+from unittest import mock
 
 import pytest
 from django.urls import reverse
@@ -146,3 +147,26 @@ class TestHealth:
         assert rows[0]["events_today"] == 3
         assert rows[0]["events_total"] == 4
         assert "token_hash" not in rows[0]
+
+
+def test_events_today_uses_the_companys_local_day(make_user, company_a) -> None:
+    # 23:30 UTC on the 18th is 00:30 on the 19th in Tirane (UTC+1), so it counts as today.
+    client = APIClient()
+    client.force_authenticate(make_user(Role.ADMIN))
+    dev = Device(company=company_a, name="Hyrja")
+    dev.rotate_token()
+    dev.save()
+    early = RawEvent.objects.create(company=company_a, device=dev, body=b"{}")
+    before_midnight = RawEvent.objects.create(company=company_a, device=dev, body=b"{}")
+    utc = datetime.timezone.utc
+    RawEvent.objects.filter(pk=early.pk).update(
+        received_at=datetime.datetime(2026, 12, 18, 23, 30, tzinfo=utc)
+    )
+    RawEvent.objects.filter(pk=before_midnight.pk).update(
+        received_at=datetime.datetime(2026, 12, 18, 22, 30, tzinfo=utc)
+    )
+    now = datetime.datetime(2026, 12, 19, 8, 0, tzinfo=utc)
+    with mock.patch("attendance.views.timezone.now", return_value=now):
+        rows = client.get(reverse("device-list")).json()
+    assert rows[0]["events_today"] == 1
+    assert rows[0]["events_total"] == 2

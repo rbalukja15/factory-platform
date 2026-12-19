@@ -30,6 +30,10 @@ class DeviceAdmin(AuditedAdminMixin, admin.ModelAdmin):
     list_filter = ("company", "is_active")
     readonly_fields = ("last_event_at", "last_backfill_at")
 
+    def get_readonly_fields(self, request, obj=None):
+        # A device's events belong to its company; moving it would strand them.
+        return (*super().get_readonly_fields(request, obj), *(("company",) if obj else ()))
+
     def save_model(self, request, obj, form, change) -> None:
         token = None
         if not change or form.cleaned_data.get("rotate_token"):
