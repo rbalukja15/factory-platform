@@ -30,8 +30,10 @@ class Command(BaseCommand):
             raise CommandError(f"No company with id {company!r}.") from None
         this_year = datetime.date.today().year
         years = year or [this_year, this_year + 1]
-        added = seed_company(found, years, actor="seed_company_settings")
+        added, switched_off = seed_company(found, years, actor="seed_company_settings")
         if added:
-            self.stdout.write(f"Added or changed {added} rows for {found.name}.")
-        else:
+            self.stdout.write(f"Added {added} rows for {found.name}.")
+        if switched_off:
+            self.stdout.write(f"Switched off {switched_off} old shift rows (code D).")
+        if not (added or switched_off):
             self.stdout.write(f"{found.name} already has them: nothing to add.")
