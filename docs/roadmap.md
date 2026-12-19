@@ -22,17 +22,19 @@ M1-1 built `core.Company` before this was decided, so add the field now: `counti
 **Acceptance criteria**
 - Migration adds the field; the factory's company has 2027-01-01
 - Changing it is audited
-- Exists before M2-7 imports December, so later tickets (M3-4, M3-7, M4-1) can filter on it
+- Exists before M2-7 imports December
+- One rule for every later ticket: per-day results before `counting_starts_on` (shifts, exceptions, Today, corrections, metrics, timesheets, pay) are never shown to shift leaders or counted. M3-3 stores those shifts with `dry_run = true`, so screens filter one flag; only D-1's report reads them
 
 ### D-1 Check December detection with the factory
 Labels: data, needs-input
-Run the detection core on December's real punches and check the result with the factory before January. Pick one week and 10-15 people across all shifts (morning, afternoon, night, day group, at least one person who changed shift). Show their detected shifts (start, end, type, hours, flags) and go through them with Mario's father or a shift leader.
+Run the detection core on December's real punches and check the result with the factory before January. Pick one week and 10-15 people across all shifts (morning, afternoon, night, day group, at least one person who changed shift). Show their detected shifts (start, end, type, hours, flags) with a management command that runs the detection core on the imported punches and exports a table for the chosen week and people (no screen; the export stays outside the repo), and go through them with Mario's father or a shift leader.
 
 **Acceptance criteria**
 - Every person-day checked is marked correct or wrong, with the real answer for wrong ones
 - Each mismatch becomes a detection rule fix or a new synthetic scenario in M3-1
 - Findings added to `docs/attendance-findings.md` without names or real punches
 - Decision recorded: is detection good enough to rely on for January, or what must change first
+- The export and the marked-up sheet stay outside the repo; they hold real names and punches
 
 Depends on M1-4, M2-4, M2-7 and M3-2.
 
@@ -251,6 +253,7 @@ Labels: backend
 WorkedShift and ShiftException models; recompute affected employees and window when punches arrive, corrections are made or settings change. Corrected and manual shifts are never overwritten. Spec §3.4, §5.8.
 
 **Acceptance criteria**
+- Shifts with a business date before `Company.counting_starts_on` are stored with `dry_run = true`; every screen, metric and timesheet excludes them (see D-2)
 - A late-arriving backfill punch updates the affected shift and closes the exception it fixes
 - Recompute is idempotent
 
