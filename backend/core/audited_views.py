@@ -10,6 +10,7 @@ Mix it in *before* `CompanyScopedMixin`. The serializer takes an optional write-
 from contextlib import contextmanager
 
 from django.db import IntegrityError, transaction
+from django.utils.functional import Promise
 from rest_framework.exceptions import ValidationError
 
 from . import audit
@@ -21,7 +22,10 @@ class AuditedWriteMixin:
     create_reason = "Added in the app"
     # Database constraint name -> (field, message): the answer when two requests race
     # past the serializer's own uniqueness check and the database takes only one.
-    unique_constraints: dict[str, tuple[str, str]] = {}  # noqa: RUF012
+    unique_constraints: dict[str, tuple[str, str | Promise]] = {}  # noqa: RUF012
+
+    def check_before_update(self, locked) -> None:
+        """Called with the row under its lock, before it changes; raise to refuse."""
 
     @contextmanager
     def _unique_is_a_400(self):
@@ -55,6 +59,7 @@ class AuditedWriteMixin:
         locked = (
             type(serializer.instance).objects.select_for_update().get(pk=serializer.instance.pk)
         )
+        self.check_before_update(locked)
         before = audit.snapshot(locked)
         serializer.instance = locked
         with self._unique_is_a_400():

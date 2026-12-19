@@ -1,6 +1,7 @@
 from django.db.models import F, Window
 from django.db.models.functions import Lead
 from rest_framework import mixins, viewsets
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 
 from core.audited_views import AuditedWriteMixin
@@ -8,7 +9,13 @@ from core.permissions import Capability, can
 from core.scoping import CompanyScopedMixin
 
 from .models import DetectionSettings, ShiftTemplate
-from .serializers import DetectionSettingsSerializer, ShiftTemplateSerializer
+from .serializers import (
+    DATE_TAKEN,
+    NOT_IN_FORCE,
+    DetectionSettingsSerializer,
+    ShiftTemplateSerializer,
+    company_today,
+)
 
 
 class VersionedViewSet(
@@ -32,6 +39,12 @@ class VersionedViewSet(
     # A handful of rows by nature: never paged.
     pagination_class = None
     partition: tuple[str, ...] = ()
+
+    def check_before_update(self, locked) -> None:
+        # The serializer checked this before the row was locked; a version can have started
+        # in between (midnight, or another request), so look again at what is really stored.
+        if locked.effective_from <= company_today(self.request.user):
+            raise ValidationError({"effective_from": NOT_IN_FORCE})
 
     def get_queryset(self):
         queryset = super().get_queryset()
@@ -57,7 +70,7 @@ class ShiftTemplateViewSet(VersionedViewSet):
     unique_constraints = {  # noqa: RUF012
         "shifts_template_version_unique": (
             "effective_from",
-            "There is already a version from this date.",
+            DATE_TAKEN,
         )
     }
 
@@ -72,6 +85,6 @@ class DetectionSettingsViewSet(VersionedViewSet):
     unique_constraints = {  # noqa: RUF012
         "shifts_detection_version_unique": (
             "effective_from",
-            "There is already a version from this date.",
+            DATE_TAKEN,
         )
     }

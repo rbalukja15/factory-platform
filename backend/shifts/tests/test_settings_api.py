@@ -255,6 +255,30 @@ class TestDetectionVersions:
         assert response.status_code == 400
         assert field in response.json()
 
+    def test_a_shift_cannot_be_longer_than_a_day(self, admin, make_detection):
+        response = admin.post(
+            DETECTION,
+            {"effective_from": FUTURE.isoformat(), "max_shift_minutes": 1441},
+            format="json",
+        )
+        assert response.status_code == 400
+        assert "max_shift_minutes" in response.json()
+
+    def test_a_version_that_started_meanwhile_is_not_changed(
+        self, admin, make_template, monkeypatch
+    ):
+        # The check before the lock saw a future version; by the time the row is locked
+        # another request has moved today past it.
+        version = make_template("M", FUTURE)
+        monkeypatch.setattr("shifts.views.company_today", lambda user: FUTURE)
+        response = admin.patch(
+            f"{TEMPLATES}{version.pk}/", {"paid_minutes": 450, "reason": "x"}, format="json"
+        )
+        assert response.status_code == 400
+        assert "effective_from" in response.json()
+        version.refresh_from_db()
+        assert version.paid_minutes == 480
+
     def test_same_day_twice_is_refused(self, admin, make_detection):
         make_detection(FUTURE)
         response = admin.post(DETECTION, {"effective_from": FUTURE.isoformat()}, format="json")

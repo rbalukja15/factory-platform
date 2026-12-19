@@ -12,6 +12,7 @@ NOT_IN_FORCE = _(
     "This version is already in force or has ended. Add a new version from a later date instead."
 )
 DATE_TAKEN = _("There is already a version from this date.")
+MAX_SHIFT = 24 * 60
 REASON_REQUIRED = _("Say why this record is changed.")
 
 
@@ -180,7 +181,9 @@ class DetectionSettingsSerializer(VersionedSerializer):
                 return getattr(self.instance, name)
             return DetectionSettings._meta.get_field(name).default
 
-        if value("min_shift_minutes") >= value("max_shift_minutes"):
+        if value("max_shift_minutes") > MAX_SHIFT:
+            errors["max_shift_minutes"] = _("At most %(max)d minutes.") % {"max": MAX_SHIFT}
+        elif value("min_shift_minutes") >= value("max_shift_minutes"):
             errors["max_shift_minutes"] = _("Must be longer than the shortest shift.")
         if errors:
             raise serializers.ValidationError(errors)

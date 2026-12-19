@@ -8,6 +8,7 @@ import { ListRow, Panel } from '@rbalukja15/ui-components';
 import { api } from '@/lib/api/client';
 import type { components } from '@/lib/api/schema';
 import { formatDate, formatDateTime } from '@/lib/employees/dates';
+import { mergeById } from '@/lib/employees/pages';
 import { changesOf, type Change } from '@/lib/employees/history';
 
 type Entry = components['schemas']['AuditLog'];
@@ -35,7 +36,7 @@ export default function EmployeeHistory({ employeeId, version }: { employeeId: s
   function apply(data: Awaited<ReturnType<typeof fetchPage>>, append: boolean) {
     if (!data) return setFailed(true);
     setFailed(false);
-    setEntries((current) => [...(append ? (current ?? []) : []), ...data.results]);
+    setEntries((current) => mergeById(append ? (current ?? []) : [], data.results));
     const nextPage = data.next ? new URL(data.next).searchParams.get('page') : null;
     setNext(nextPage ? Number(nextPage) : null);
   }
@@ -60,7 +61,7 @@ export default function EmployeeHistory({ employeeId, version }: { employeeId: s
 
   return (
     <Panel title={t('history')} icon={<HistoryIcon fontSize="inherit" />}>
-      {failed && <Typography color="error">{t('errors.offline')}</Typography>}
+      {failed && <Typography role="alert" color="error">{t('errors.offline')}</Typography>}
       {entries?.length === 0 && <Typography color="text.secondary">{t('noHistory')}</Typography>}
       {entries && entries.length > 0 && (
         <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
