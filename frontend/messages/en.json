@@ -175,6 +175,10 @@
       "holidays": {
         "title": "Public holidays",
         "description": "Days counted as holidays, by year"
+      },
+      "devices": {
+        "title": "Terminals",
+        "description": "Whether punches are reaching us from the terminal"
       }
     },
     "help": {
@@ -282,6 +286,23 @@
       },
       "help": {
         "is_paid": "Off when the day is not paid if nobody works."
+      }
+    },
+    "devices": {
+      "title": "Terminals",
+      "subtitle": "Whether events from each terminal are reaching us. The admin adds a terminal in the server admin.",
+      "emptyTitle": "No terminal yet",
+      "emptyDescription": "Add a terminal in the admin to get its address.",
+      "off": "switched off",
+      "never": "Never",
+      "lastEvent": "Last event",
+      "eventsToday": "Events today",
+      "eventsTotal": "Events in all",
+      "lastBackfill": "Last backfill",
+      "ago": {
+        "minutes": "{n} min ago",
+        "hours": "{n} h ago",
+        "days": "{n} d ago"
       }
     }
   }
