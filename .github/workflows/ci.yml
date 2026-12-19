@@ -163,6 +163,11 @@ jobs:
           }
           validate ":80" "private_ranges"
           validate "app.example.com" ""
+      - name: Deploy scripts
+        working-directory: .
+        run: |
+          shellcheck --severity=warning infra/deploy/*.sh
+          infra/deploy/test.sh
       # The backup and restore scripts, against a folder standing in for the off-server copy.
       - name: Backup scripts
         working-directory: .

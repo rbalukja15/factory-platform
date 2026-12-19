@@ -1,0 +1,124 @@
+name: Deploy
+
+# After CI passes on main: build the two images, push them to GHCR, and (after someone approves
+# the `production` environment) update the server. Run it by hand with a sha to redeploy or
+# roll back to that commit. Setup: docs/deploy.md.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: 'Full commit sha to deploy (default: the latest commit on main)'
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  # One deploy at a time; a second waits instead of cancelling the first halfway.
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  # GHCR wants lower case.
+  PREFIX: ghcr.io/${{ github.repository_owner }}
+
+jobs:
+  images:
+    # workflow_run also fires for PRs from forks whose branch is called main: only a push counts.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+    steps:
+      - id: sha
+        env:
+          # Through env, never pasted into the script: a typed-in input must not become code.
+          CHOSEN: ${{ github.event.workflow_run.head_sha || inputs.sha || github.sha }}
+        run: |
+          sha="$CHOSEN"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::not a full commit sha: $sha"; exit 1; }
+          echo "sha=$sha" >>"$GITHUB_OUTPUT"
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ steps.sha.outputs.sha }}
+          # All branches, to check below that this commit is on main.
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Only commits that are on main
+        env:
+          SHA: ${{ steps.sha.outputs.sha }}
+        run: |
+          git merge-base --is-ancestor "$SHA" origin/main \
+            || { echo "::error::$SHA is not on main; only merged commits are deployed"; exit 1; }
+      - name: Log in to GHCR
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+      - name: Build and push (skipped if this commit's images exist)
+        env:
+          SHA: ${{ steps.sha.outputs.sha }}
+        run: |
+          prefix="${PREFIX,,}"
+          if docker manifest inspect "$prefix/factory-backend:$SHA" >/dev/null 2>&1 &&
+             docker manifest inspect "$prefix/factory-web:$SHA" >/dev/null 2>&1; then
+            echo "Images for $SHA already exist."
+            exit 0
+          fi
+          # /api/health reports this short sha, and deploy.sh waits for it.
+          docker build --build-arg GIT_SHA="${SHA:0:7}" -t "$prefix/factory-backend:$SHA" backend
+          docker build -t "$prefix/factory-web:$SHA" frontend
+          docker push "$prefix/factory-backend:$SHA"
+          docker push "$prefix/factory-web:$SHA"
+
+  deploy:
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Required reviewers on this environment are the manual approval; its secrets hold the
+    # server's address, user, key and host key.
+    environment: production
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ needs.images.outputs.sha }}
+          persist-credentials: false
+      - name: Refuse a commit that is no longer the newest on main
+        # A run waiting for approval must not overwrite a newer deploy. A hand-started run
+        # (rollback, first deploy) is allowed to pick any commit on main.
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ needs.images.outputs.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          head="$(gh api "repos/$REPO/commits/main" --jq .sha)"
+          [ "$head" = "$SHA" ] || { echo "::error::main has moved on to $head; reject this run and approve the newer one"; exit 1; }
+      - name: Update the server
+        env:
+          SHA: ${{ needs.images.outputs.sha }}
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER_NAME: ${{ secrets.DEPLOY_USER }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" >~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" >~/.ssh/known_hosts
+          ssh_opts=(-i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes)
+          # The server holds no copy of the repository: ship the deploy files of this commit.
+          # infra/.env (its secrets) is not in the repository, so it is never touched.
+          tar czf - infra | ssh "${ssh_opts[@]}" "$USER_NAME@$HOST" 'mkdir -p /srv/factory && tar xzf - -C /srv/factory'
+          ssh "${ssh_opts[@]}" "$USER_NAME@$HOST" "cd /srv/factory/infra && ./deploy/deploy.sh $SHA ${PREFIX,,}"
