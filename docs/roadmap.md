@@ -4,6 +4,51 @@ Source of truth for the GitHub milestones and issues (created from this file). T
 
 Labels: `backend`, `frontend`, `infra`, `data`, `needs-input` (waiting on the factory or the accountant).
 
+## December dry run
+Goal: have the capture path live on real punches before counting starts on 1 January, so January cannot be lost, and check shift detection on December by 8 January, before any January results are relied on (no one relies on them before the first month close).
+
+Dates:
+- 24 December: decide whether the server will be up in time, or take the fallback below
+- 28 December: capture path live (push, or December imported by CSV)
+- 8 January: December check done with the factory (M3-2, D-1); the milestone is due
+
+Done when (by 8 January): every scan from 1 December to 31 December is in the app, and the factory has confirmed detected shifts for 10-15 people over one week (or every mismatch has a fix or a test case). Scans arrive by live push from the day it is switched on and by CSV import before that; on the CSV route, the days after the 28 December import come in with the re-import after 31 December. 28 December is the date the capture path must be live, not the date December is complete.
+
+This milestone borrows tickets from the milestones below; on GitHub they sit in this milestone, and their titles keep their original numbers:
+- By 28 December: D-2 counting start date, M0-5 production server, M0-6 backups and monitoring, M1-4 employees, M2-1 device, M2-2 real payload, M2-3a raw ingest endpoint, M2-3b parser, M2-4 employee matching, M2-7 import December, M2-8a terminal pushing live
+- By 8 January: M3-1 synthetic fixtures, M3-2 detection core, D-1 below
+- Can wait for January: M2-5 VPN, M2-6 nightly backfill and M2-8b, because push plus the import covers the gap
+
+Order for the 28 December list: D-2 and M1-4, then M0-5 and M0-6, then M2-1 and M2-3a (deployed), then M2-2 (capture real payloads with it), then M2-3b and M2-4, then M2-7, then M2-8a. M2-7 (CSV import) needs D-2, M1-4 and M2-4 and runs on the production server, so M0-5 and M0-6 come first; it does not need the server to be public. M0-6 must be in place before any real punches are stored on the server, by push or by import.
+
+If push is not live by 28 December, nothing is lost: import all of December by CSV (M2-7), repeating the import after 31 December so the last days are included, run D-1 on it, and switch the terminal to live push in January. January punches stay on the terminal until then, and the monthly safety copy covers its limited memory.
+
+### D-2 Add the counting start date to Company
+Labels: backend
+M1-1 built `core.Company` before this was decided, so add the field now: `counting_starts_on` (date), set to 2027-01-01 for the factory, editable by admin and audited. Spec §3.1.
+
+**Acceptance criteria**
+- Migration adds the field; the factory's company has 2027-01-01
+- Changing it is audited
+- Exists before M2-7 imports December
+- One rule for every later ticket: nothing before `counting_starts_on` is stored as a shift, exception, timesheet day or pay line. Punches before it stay stored unchanged. Only D-1 runs the detection core on them, in memory, for its report
+
+### D-1 Check December detection with the factory
+Labels: data, needs-input
+Run the detection core on December's real punches and check the result with the factory by 8 January. Pick one week and 10-15 people across all shifts (morning, afternoon, night, day group, at least one person who changed shift). Show their detected shifts (start, end, type, hours, flags) with a management command that runs the detection core on the imported punches and exports a table for the chosen week and people (no screen; the export stays outside the repo), and go through them with Mario's father or a shift leader.
+
+**Acceptance criteria**
+- Every person-day checked is marked correct or wrong, with the real answer for wrong ones
+- Each mismatch becomes a detection rule fix or a new synthetic scenario in M3-1
+- Findings added to `docs/attendance-findings.md` without names or real punches
+- Decision recorded by 8 January: is detection good enough to rely on for January, or what must change first
+- The export and the marked-up sheet stay outside the repo; they hold real names and punches
+- The export is copied off the production server over SSH for the review and deleted from both places once the findings are written up
+
+Depends on D-2, M1-4, M2-4, M2-7 and M3-2.
+
+Book the review day with the factory before 28 December: over the new year the people who know the shifts may not be available.
+
 ## M0 · Project setup
 Goal: a running skeleton locally and on the server, with CI, so every later ticket ships to production in small steps.
 Done when: `docker compose up` runs the stack locally; a push to `main` deploys a hello page at the production domain over HTTPS.
@@ -130,20 +175,30 @@ Labels: backend, frontend
 
 ### M2-2 Capture a real push payload
 Labels: data, needs-input
-Configure the terminal's HTTP Listening slot to a temporary HTTPS endpoint (the deployed `/api/ingest/...` that only stores raw bodies), scan a face, and save the payload. Anonymise it into a test fixture.
+Configure the terminal's HTTP Listening slot to a temporary HTTPS endpoint (the deployed raw ingest endpoint from M2-3a, which only stores raw bodies), scan a face, and save the payload. Anonymise it into a test fixture.
 
 **Acceptance criteria**
+- The saved payload shows whether it carries `serialNo` and uses the same time format as the CSV from `tools/check_hikvision.py` (decides the dedupe key in M2-7)
 - At least one real payload per event type seen (75, 104, door events) stored as anonymised fixtures in `backend/attendance/tests/fixtures/`
 
-### M2-3 Push ingest endpoint
+### M2-3a Raw ingest endpoint
 Labels: backend
-`POST /api/ingest/hikvision/<token>/`: validate token, store RawEvent first, respond 200 fast, parse in a Celery task into Punch with the dedupe constraints. Non-person events stay RawEvent only. Spec §4.1.
+`POST /api/ingest/hikvision/<token>/`: validate the device token, store the body as RawEvent first, respond 200 fast. No parsing yet: this is what M2-2 uses to capture real payloads. Spec §4.1.
 
 **Acceptance criteria**
-- Parsing the fixtures creates the expected Punch rows
-- Posting the same event twice creates one Punch
-- A malformed body is stored and shown as a parse error, never lost
+- Every accepted request is stored as a RawEvent exactly as received, including malformed bodies
 - Endpoint rejects unknown tokens and plain HTTP
+- Raw event count per day shows on the device health page (M2-1)
+
+### M2-3b Parse pushed events into punches
+Labels: backend
+Celery task that parses RawEvents into Punch with the dedupe constraints, built against the real payloads from M2-2. Non-person events stay RawEvent only. Spec §4.1.
+
+**Acceptance criteria**
+- Parsing the M2-2 fixtures creates the expected Punch rows
+- Posting the same event twice creates one Punch
+- A body that cannot be parsed is shown as a parse error on the health page, never lost
+- RawEvents received before the parser existed (from M2-2 onwards) can be re-parsed with one command, idempotently
 
 ### M2-4 Employee matching
 Labels: backend
@@ -171,21 +226,36 @@ Celery beat task per device: ISAPI AcsEvent search over the last 48 h, pages of 
 - Events missed by push (simulated by disabling push) are filled
 - Result visible on the health page
 
-### M2-7 Import punches from 1 January
+### M2-7 Import punches from a start date
 Labels: backend, data
-Counting starts on 1 January 2027. Management command that pulls every event from 1 January onwards from the terminal (ISAPI AcsEvent), or imports a punches CSV produced by `tools/check_hikvision.py`, so nothing is lost if the app goes live later in the month. No older history is imported.
+Counting starts on 1 January 2027; the dry run needs December first. Management command that pulls every event from a given start date from the terminal (ISAPI AcsEvent), or imports a punches CSV produced by `tools/check_hikvision.py`.
 
 **Acceptance criteria**
+- Start date is a parameter: 1 December for the dry run, 1 January for real counting
+- On the fallback route (push not live in December), run the import again after 31 December so the last days of December are included
+- For the dry run, use the CSV route (`tools/check_hikvision.py` run at the factory, the CSV kept outside the repo): pulling over ISAPI from the server needs the VPN (M2-5), which comes in January
+- December punches are kept unchanged and never counted: timesheets and pay only include days on or after `Company.counting_starts_on` (1 January 2027), see M4-1
 - Import is idempotent and marks events as `manual_import`
-- All punches since 1 January are in the app, checked against a count on the terminal
+- The CSV from `tools/check_hikvision.py` carries the terminal's `serialNo`; if the push payload carries it too (confirmed in M2-2), imported and pushed events share the `(device, serial_no)` key, otherwise both routes use the fallback key. A test with the same event from both routes proves re-importing a period already received by push creates no new punch
+- The CSV (it holds names and card numbers) is copied to the server over SSH, imported, then deleted; names and card numbers are not logged
+- Runs on the production server (never on a laptop, since the punches are real personal data), after D-2, M1-4, M2-4 and M0-6
+- Imported punches match a count taken on the terminal for the same period
 - Until the backfill job runs, export a monthly safety copy with `tools/check_hikvision.py` (kept outside the repo) so the terminal's limited event memory cannot lose January
 
-### M2-8 Switch the terminal to live push
+### M2-8a Switch the terminal to live push
 Labels: infra, needs-input
-Point one HTTP Listening slot at the production ingest URL over HTTPS and monitor for a week alongside the backfill.
+Point one HTTP Listening slot at the production ingest URL over HTTPS. Part of the December dry run.
 
 **Acceptance criteria**
-- One week with zero events found by backfill that push missed (or every gap explained)
+- Push is live; then re-run the CSV import (M2-7) from 1 December up to the day push started, and the app's punch count matches the terminal's own count (taken with `tools/check_hikvision.py`) for the whole period from 1 December
+
+### M2-8b Confirm push misses nothing
+Labels: backend
+Once the nightly backfill runs (M2-6), monitor push and backfill side by side for a week. January work.
+
+**Acceptance criteria**
+- One week with zero events found by backfill that push missed, or every gap explained
+- Depends on M2-6 and M2-8a
 
 ## M3 · Shift detection and exceptions
 Goal: the app turns punches into shifts and shows shift leaders what needs fixing.
@@ -213,6 +283,7 @@ Labels: backend
 WorkedShift and ShiftException models; recompute affected employees and window when punches arrive, corrections are made or settings change. Corrected and manual shifts are never overwritten. Spec §3.4, §5.8.
 
 **Acceptance criteria**
+- Recompute never creates shifts or exceptions with a business date before `Company.counting_starts_on`; a test proves a December punch creates no WorkedShift or ShiftException (see D-2)
 - A late-arriving backfill punch updates the affected shift and closes the exception it fixes
 - Recompute is idempotent
 
@@ -260,6 +331,7 @@ TimesheetDay recomputed from shifts, absences and holidays: worked, night (22:00
 **Acceptance criteria**
 - Unit tests for night and holiday overlaps across midnight and month boundaries
 - Recalculates when any input changes
+- Only days on or after `Company.counting_starts_on` are included; a test proves punches before it (the December dry run) never reach timesheets or pay
 
 ### M4-2 Absences and leave
 Labels: backend, frontend
