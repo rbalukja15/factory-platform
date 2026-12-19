@@ -3,13 +3,14 @@
 Shifts, tolerances and the shift length limits are the factory's answers (roadmap M1-6,
 2026-12-19). Breaks are not counted for now, so a shift pays its full length. Overtime
 (after 8 hours a day), premiums and tax rates are not stored here: they belong to the
-pay rules later. Safe to run again: anything that already exists, edited or not, is
-left as it is, except that a shift the factory no longer uses (RETIRED_CODES) is
-switched off, never deleted. So a retired code cannot be switched on again in
-Settings while this command is still run; use a new code for a new shift. A holiday whose date was
-corrected here is added on the new date; the old row stays until edited in Settings.
-Each row added or
-switched off is written to the audit log by the caller named in `actor`.
+pay rules later.
+
+Safe to run again: anything that already exists, edited or not, is left as it is,
+except that a shift the factory no longer uses (RETIRED_CODES) is switched off, never
+deleted. So a retired code cannot be switched on again in Settings while this command
+is still run; use a new code for a new shift. A holiday whose date was corrected here
+is added on the new date; the old row stays until edited in Settings. Each row added
+or switched off is written to the audit log by the caller named in `actor`.
 """
 
 import datetime
@@ -50,8 +51,8 @@ def _add(actor: str, obj) -> None:
 
 
 @transaction.atomic
-def seed_company(company: Company, years: list[int], actor: str) -> int:
-    """Add what is missing for `company`; returns how many rows were added or switched off."""
+def seed_company(company: Company, years: list[int], actor: str) -> tuple[int, int]:
+    """Add what is missing for `company`; returns (rows added, shifts switched off)."""
     added = 0
     for code, name_sq, name_en, start, end, paid in TEMPLATES:
         if not ShiftTemplate.objects.filter(company=company, code=code).exists():
@@ -90,6 +91,8 @@ def seed_company(company: Company, years: list[int], actor: str) -> int:
             if day not in have:
                 _add(actor, Holiday(company=company, date=day, name=name))
                 added += 1
+    # shortcut: one-time cleanup of the first seed; delete once every database has run it.
+    switched_off = 0
     for old in ShiftTemplate.objects.filter(
         company=company, code__in=RETIRED_CODES, is_active=True
     ):
@@ -104,5 +107,5 @@ def seed_company(company: Company, years: list[int], actor: str) -> int:
             after=audit.snapshot(old),
             reason=RETIRE_REASON,
         )
-        added += 1
-    return added
+        switched_off += 1
+    return added, switched_off

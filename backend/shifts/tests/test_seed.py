@@ -8,6 +8,7 @@ from django.core.management import CommandError, call_command
 
 from core.models import AuditLog
 from shifts.models import DetectionSettings, ShiftTemplate
+from shifts.seed import RETIRE_REASON
 from timesheets.models import Holiday
 
 pytestmark = pytest.mark.django_db
@@ -20,7 +21,7 @@ def run(*args) -> str:
 
 
 def test_seeds_the_three_shifts_the_tolerances_and_the_holidays(company_a):
-    run(str(company_a.pk), "--year", "2027")
+    assert "Added" in run(str(company_a.pk), "--year", "2027")
 
     shifts = {t.code: (t.start_time, t.end_time) for t in ShiftTemplate.objects.all()}
     assert shifts == {
@@ -124,8 +125,16 @@ def test_the_old_d_shift_is_switched_off_but_kept(company_a):
         effective_from=datetime.date(2026, 6, 1),
     )
 
-    run(str(company_a.pk), "--year", "2027")
+    output = run(str(company_a.pk), "--year", "2027")
 
+    assert "Switched off 2" in output
+    assert (
+        ShiftTemplate.objects.filter(
+            company=company_a, code__in=["M", "A", "N"], is_active=True
+        ).count()
+        == 3
+    )
+    assert AuditLog.objects.get(action="update", object_id=str(old.pk)).reason == RETIRE_REASON
     old.refresh_from_db()
     later.refresh_from_db()
     assert later.is_active is False
