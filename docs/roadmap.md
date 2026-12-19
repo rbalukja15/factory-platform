@@ -9,9 +9,20 @@ Goal: test the full capture path on real punches before counting starts on 1 Jan
 Done when: every scan since the switch-over is in the app, December is imported, and the factory has confirmed detected shifts for 10-15 people over one week (or every mismatch has a fix or a test case).
 
 This milestone borrows tickets from the milestones below; on GitHub they sit in this milestone, and their titles keep their original numbers:
-- By 28 December: M0-5 production server, M0-6 backups and monitoring, M1-4 employees, M2-1 device, M2-2 real payload, M2-3 ingest endpoint, M2-4 employee matching, M2-7 import December, M2-8 terminal pushing live
+- By 28 December: D-2 counting start date, M0-5 production server, M0-6 backups and monitoring, M1-4 employees, M2-1 device, M2-2 real payload, M2-3 ingest endpoint, M2-4 employee matching, M2-7 import December, M2-8 terminal pushing live
 - By 8 January: M3-1 synthetic fixtures, M3-2 detection core, D-1 below
 - Can wait for January: M2-5 VPN and M2-6 nightly backfill, because push plus the import covers the gap
+
+If push is not live by 28 December, nothing is lost: import all of December by CSV (M2-7), run D-1 on it, and switch the terminal to live push in January. January punches stay on the terminal until then, and the monthly safety copy covers its limited memory.
+
+### D-2 Add the counting start date to Company
+Labels: backend
+M1-1 built `core.Company` before this was decided, so add the field now: `counting_starts_on` (date), set to 2027-01-01 for the factory, editable by admin and audited. Spec §3.1.
+
+**Acceptance criteria**
+- Migration adds the field; the factory's company has 2027-01-01
+- Changing it is audited
+- Exists before M2-7 imports December, so later tickets (M3-4, M3-7, M4-1) can filter on it
 
 ### D-1 Check December detection with the factory
 Labels: data, needs-input
@@ -200,7 +211,7 @@ Counting starts on 1 January 2027; the dry run needs December first. Management 
 
 **Acceptance criteria**
 - Start date is a parameter: 1 December for the dry run, 1 January for real counting
-- For the dry run, use the CSV route (`tools/check_hikvision.py` run at the factory): pulling over ISAPI from the server needs the VPN (M2-5), which comes in January
+- For the dry run, use the CSV route (`tools/check_hikvision.py` run at the factory, the CSV kept outside the repo): pulling over ISAPI from the server needs the VPN (M2-5), which comes in January
 - December punches are kept unchanged and never counted: timesheets and pay only include days on or after `Company.counting_starts_on` (1 January 2027), see M4-1
 - Import is idempotent and marks events as `manual_import`
 - Imported punches match a count taken on the terminal for the same period
@@ -248,6 +259,7 @@ Labels: frontend, backend
 Mobile list of open exceptions for the leader's people, grouped by day, with the punches around each one and three actions: add the missing time, confirm as is, mark absence. Spec §6.
 
 **Acceptance criteria**
+- Days before `Company.counting_starts_on` (the December dry run) never show here; shift leaders only see real exceptions
 - Each action takes at most two taps plus a reason
 - Every action is audited and triggers recompute
 - Works on a mid-range Android phone over mobile data
@@ -273,6 +285,7 @@ Labels: backend
 09:00 in-app summary per shift leader; weekly exceptions per 100 shifts on the dashboard.
 
 **Acceptance criteria**
+- Days before `Company.counting_starts_on` are left out of the summary and the metric
 - Metric visible per week since go-live
 - Summary lists only that leader's people
 
