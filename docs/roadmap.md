@@ -5,7 +5,12 @@ Source of truth for the GitHub milestones and issues (created from this file). T
 Labels: `backend`, `frontend`, `infra`, `data`, `needs-input` (waiting on the factory or the accountant).
 
 ## December dry run
-Goal: test the full capture path on real punches before counting starts on 1 January, so January cannot be lost. Due 8 January: the capture path must be live by 28 December, and the December check (M3-2, D-1) finishes in the first week of January, before the first January data is relied on.
+Goal: test the full capture path on real punches before counting starts on 1 January, so January cannot be lost.
+
+Dates:
+- 24 December: decide whether the server will be up in time, or take the fallback below
+- 28 December: capture path live (push, or December imported by CSV)
+- 8 January: December check done with the factory (M3-2, D-1); the milestone is due
 Done when: every scan from 1 December to the end of the dry run is in the app (by live push from the day it is switched on, by CSV import before that), December is imported, and the factory has confirmed detected shifts for 10-15 people over one week (or every mismatch has a fix or a test case).
 
 This milestone borrows tickets from the milestones below; on GitHub they sit in this milestone, and their titles keep their original numbers:
@@ -13,7 +18,7 @@ This milestone borrows tickets from the milestones below; on GitHub they sit in 
 - By 8 January: M3-1 synthetic fixtures, M3-2 detection core, D-1 below
 - Can wait for January: M2-5 VPN and M2-6 nightly backfill, because push plus the import covers the gap
 
-Order for the 28 December list: D-2 and M1-4, then M0-5, then M2-1, M2-3 and M2-4, then M2-2 and M2-8. M2-7 (CSV import) only needs M1-4 and M2-4 and does not need the server to be public. M0-6 must be in place before live push stores real data. Decide on 24 December: if the server is not up by then, take the fallback below.
+Order for the 28 December list: D-2 and M1-4, then M0-5, then M2-1, M2-3 and M2-4, then M2-2 and M2-8. M2-7 (CSV import) only needs M1-4 and M2-4 and does not need the server to be public. M0-6 must be in place before any real punches are stored on the server, by push or by import.
 
 If push is not live by 28 December, nothing is lost: import all of December by CSV (M2-7), repeating the import after 31 December so the last days are included, run D-1 on it, and switch the terminal to live push in January. January punches stay on the terminal until then, and the monthly safety copy covers its limited memory.
 
@@ -226,7 +231,7 @@ Labels: infra, needs-input
 Point one HTTP Listening slot at the production ingest URL over HTTPS and monitor for a week alongside the backfill.
 
 **Acceptance criteria**
-- Dry run (by 28 December): push is live, and the number of punches the app received matches the terminal's own count for the same days (taken with `tools/check_hikvision.py`)
+- Dry run (by 28 December): push is live; then re-run the CSV import (M2-7) from 1 December up to the day push started, and the app's punch count matches the terminal's own count (taken with `tools/check_hikvision.py`) for the whole period from 1 December
 - January (after M2-6): one week with zero events found by backfill that push missed, or every gap explained
 
 ## M3 · Shift detection and exceptions
