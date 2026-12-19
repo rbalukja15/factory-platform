@@ -1,8 +1,13 @@
-"""The starting settings of a company: the four shifts, detection tolerances, holidays.
+"""The starting settings of a company: the three shifts, detection tolerances, holidays.
 
-Every value is a placeholder until the factory answers (roadmap M1-6). Safe to run
-again: anything that already exists, edited or not, is left as it is. Each row added
-is written to the audit log by the caller named in `actor`.
+Shifts, tolerances and the shift length limits are the factory's answers (roadmap M1-6,
+2026-12-19). Breaks are not counted for now, so a shift pays its full length. Overtime
+(after 8 hours a day), premiums and tax rates are not stored here: they belong to the
+pay rules later. Safe to run again: anything that already exists, edited or not, is
+left as it is, including a shift the factory no longer uses. A holiday whose date was
+corrected here is added on the new date; the old row stays until edited in Settings.
+Each row added is written
+to the audit log by the caller named in `actor`.
 """
 
 import datetime
@@ -20,12 +25,14 @@ from .models import DetectionSettings, ShiftTemplate
 # December dry run and January both find them.
 SEED_EFFECTIVE_FROM = datetime.date(2026, 1, 1)
 
+# "10 to 15 minutes at most": the upper end, until the factory sees real months.
+TOLERANCE_MINUTES = 15
+
 TEMPLATES = (
     # code, name (sq), name (en), start, end, paid minutes
     ("M", "Mëngjes", "Morning", datetime.time(6), datetime.time(14), 480),
     ("A", "Pasdite", "Afternoon", datetime.time(14), datetime.time(22), 480),
     ("N", "Natë", "Night", datetime.time(22), datetime.time(6), 480),
-    ("D", "Ditë", "Day", datetime.time(7), datetime.time(15, 30), 510),
 )
 
 REASON = "Starting settings"
@@ -57,7 +64,17 @@ def seed_company(company: Company, years: list[int], actor: str) -> int:
             )
             added += 1
     if not DetectionSettings.objects.filter(company=company).exists():
-        _add(actor, DetectionSettings(company=company, effective_from=SEED_EFFECTIVE_FROM))
+        _add(
+            actor,
+            DetectionSettings(
+                company=company,
+                effective_from=SEED_EFFECTIVE_FROM,
+                start_tolerance_before_minutes=TOLERANCE_MINUTES,
+                start_tolerance_after_minutes=TOLERANCE_MINUTES,
+                end_tolerance_before_minutes=TOLERANCE_MINUTES,
+                end_tolerance_after_minutes=TOLERANCE_MINUTES,
+            ),
+        )
         added += 1
     for year in years:
         have = set(
