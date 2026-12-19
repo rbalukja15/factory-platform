@@ -63,6 +63,36 @@ printf 'EMAIL_URL=smtp://a:b$(touch %s/ran)@x\nBACKUP_AGE_RECIPIENT=%s\nBACKUP_R
 check "settings are read from .env" test "$(find "$work/remote2/daily" -type f 2>/dev/null | wc -l | tr -d ' ')" = 1
 check "other .env lines are not executed" test ! -e "$work/ran"
 
+# 4c. .env values may be quoted and have Windows line endings.
+mkdir "$work/envdir2"
+printf 'BACKUP_AGE_RECIPIENT="%s"\r\nBACKUP_REMOTE='"'"'%s'"'"'\r\n' "$recipient" "$work/remote3" >"$work/envdir2/.env"
+(cd "$work/envdir2" && env -u BACKUP_AGE_RECIPIENT -u BACKUP_REMOTE BACKUP_NOW=2031-01-02-020000 "$here/backup.sh" >/dev/null 2>&1)
+check "quoted .env values with CRLF work" test "$(find "$work/remote3/daily" -type f 2>/dev/null | wc -l | tr -d ' ')" = 1
+
+# 4d. After the upload: failures, the ping, a bad retention number, a failing monthly listing.
+mkdir "$work/bin"
+printf '#!/usr/bin/env bash\ntouch "%s/pinged"\n' "$work" >"$work/bin/curl"
+chmod +x "$work/bin/curl"
+rm -f "$work/stage/last-success"
+RCLONE=false BACKUP_PING_URL=http://x PATH="$work/bin:$PATH" BACKUP_NOW=2032-01-01-020000 "$here/backup.sh" >/dev/null 2>&1
+status=$?
+check "a failing rclone fails the run" test "$status" -ne 0
+check "and writes no last-success" test ! -e "$work/stage/last-success"
+check "and sends no ping" test ! -e "$work/pinged"
+BACKUP_PING_URL=http://x PATH="$work/bin:$PATH" BACKUP_NOW=2032-01-02-020000 "$here/backup.sh" >/dev/null 2>&1
+check "a good run sends the ping" test -e "$work/pinged"
+rm -f "$work/stage/last-success"
+BACKUP_KEEP_DAILY="thirty" BACKUP_NOW=2032-01-03-020000 "$here/backup.sh" >/dev/null 2>&1
+status=$?
+check "a bad retention number does not fail the backup" test "$status" -eq 0
+check "and last-success is written" test -s "$work/stage/last-success"
+# A listing that fails (not "folder missing") must not replace the month's first copy.
+printf '#!/usr/bin/env bash\n[ "$1" = lsf ] && [[ "$2" == */monthly ]] && exit 5\nexec rclone "$@"\n' >"$work/rclone-flaky"
+chmod +x "$work/rclone-flaky"
+first="$(age -d -i "$work/key.txt" "$work/remote/monthly/factory-monthly-2028-02.dump.age")"
+BACKUP_DUMP_CMD="printf PGDMP-later-dump" RCLONE="$work/rclone-flaky" BACKUP_NOW=2028-02-15-020000 "$here/backup.sh" >/dev/null 2>&1
+check "a failed monthly listing keeps the month's first copy" test "$(age -d -i "$work/key.txt" "$work/remote/monthly/factory-monthly-2028-02.dump.age")" = "$first"
+
 # 5. Missing settings stop it at once.
 check "no recipient: refused" bash -c "! BACKUP_AGE_RECIPIENT= '$here/backup.sh'"
 

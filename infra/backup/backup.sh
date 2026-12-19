@@ -21,8 +21,11 @@ if [ -f .env ]; then
   for name in BACKUP_AGE_RECIPIENT BACKUP_REMOTE BACKUP_PING_URL BACKUP_STAGE_DIR \
     BACKUP_KEEP_DAILY BACKUP_KEEP_MONTHLY; do
     line="$(grep -m1 "^$name=" .env || true)"
-    if [ -z "${!name:-}" ] && [ -n "${line#*=}" ] && [ -n "$line" ]; then
-      export "$name=${line#*=}"
+    value="${line#*=}"
+    value="${value%$'\r'}"            # a Windows line ending
+    value="${value#[\"\']}"; value="${value%[\"\']}"  # one pair of quotes, which Compose allows
+    if [ -z "${!name:-}" ] && [ -n "$line" ] && [ -n "$value" ]; then
+      export "$name=$value"
     fi
   done
 fi
@@ -32,6 +35,13 @@ fi
 STAGE="${BACKUP_STAGE_DIR:-/var/backups/factory}"
 KEEP_DAILY="${BACKUP_KEEP_DAILY:-30}"
 KEEP_MONTHLY="${BACKUP_KEEP_MONTHLY:-12}"
+# A typo in a retention number must not stop a backup: use the default and say so.
+for name in KEEP_DAILY KEEP_MONTHLY; do
+  if ! [[ "${!name}" =~ ^[0-9]+$ ]]; then
+    echo "backup: BACKUP_$name is '${!name}', not a whole number; using the default" >&2
+    [ "$name" = KEEP_DAILY ] && KEEP_DAILY=30 || KEEP_MONTHLY=12
+  fi
+done
 DUMP_CMD="${BACKUP_DUMP_CMD:-docker compose exec -T db pg_dump -U factory -d factory --format=custom}"
 RCLONE="${RCLONE:-rclone}"
 NOW="${BACKUP_NOW:-$(date -u +%Y-%m-%d-%H%M%S)}"
@@ -66,16 +76,23 @@ mv "$partial" "$STAGE/$daily"
 log "copying $daily off the server"
 "$RCLONE" copyto "$STAGE/$daily" "$REMOTE/daily/$daily"
 
-# The first backup of each month is also kept as that month's copy.
-if ! { "$RCLONE" lsf "$REMOTE/monthly" 2>/dev/null || true; } | grep -q "^factory-monthly-$MONTH"; then
+# The first backup of each month is also kept as that month's copy. Only a listing that worked
+# (or a folder that does not exist yet, rclone's exit 3) may say "none yet": after a network
+# error we leave the month alone, and --immutable stops an upload ever replacing a copy.
+status=0
+listing="$("$RCLONE" lsf "$REMOTE/monthly" 2>/dev/null)" || status=$?
+if [ "$status" -ne 0 ] && [ "$status" -ne 3 ]; then
+  log "could not list the monthly copies (rclone exit $status); not touching the month's copy"
+elif ! grep -q "^factory-monthly-$MONTH" <<<"$listing"; then
   log "first backup of $MONTH: keeping it as the monthly copy"
-  "$RCLONE" copyto "$STAGE/$daily" "$REMOTE/monthly/factory-monthly-$MONTH.dump.age"
+  "$RCLONE" copyto --immutable "$STAGE/$daily" "$REMOTE/monthly/factory-monthly-$MONTH.dump.age" \
+    || log "could not write the monthly copy"
 fi
 
 # Keep the newest N of each kind (names sort by date). Errors here must not hide a good backup.
 prune() { # folder keep
   local old
-  old="$({ "$RCLONE" lsf "$REMOTE/$1" --files-only 2>/dev/null || true; } | sort | head -n "-$2")"
+  old="$({ "$RCLONE" lsf "$REMOTE/$1" --files-only 2>/dev/null || true; } | sort | head -n "-$2")" || return 0
   for name in $old; do
     log "removing $1/$name"
     "$RCLONE" deletefile "$REMOTE/$1/$name" || log "could not remove $1/$name"
