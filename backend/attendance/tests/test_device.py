@@ -158,7 +158,7 @@ def test_events_today_uses_the_companys_local_day(make_user, company_a) -> None:
     dev.save()
     early = RawEvent.objects.create(company=company_a, device=dev, body=b"{}")
     before_midnight = RawEvent.objects.create(company=company_a, device=dev, body=b"{}")
-    utc = datetime.timezone.utc
+    utc = datetime.UTC
     RawEvent.objects.filter(pk=early.pk).update(
         received_at=datetime.datetime(2026, 12, 18, 23, 30, tzinfo=utc)
     )
