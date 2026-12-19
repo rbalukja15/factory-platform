@@ -21,7 +21,7 @@ RUN uv sync --frozen ${UV_GROUPS}
 
 # Code and static files stay owned by root: the app user can read them, not change them.
 COPY . .
-RUN DJANGO_SECRET_KEY=collectstatic DATABASE_URL=postgres://x@localhost/x REDIS_URL=redis://localhost \
+RUN DJANGO_SECRET_KEY=collectstatic EMAIL_URL=consolemail:// DATABASE_URL=postgres://x@localhost/x REDIS_URL=redis://localhost \
     DJANGO_ALLOWED_HOSTS=localhost python manage.py collectstatic --noinput \
     && useradd --system --uid 1000 --home /app app
 USER app
