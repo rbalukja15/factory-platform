@@ -12,7 +12,7 @@ Dates:
 - 28 December: capture path live (push, or December imported by CSV)
 - 8 January: December check done with the factory (M3-2, D-1); the milestone is due
 
-Done when: every scan from 1 December to 31 December is in the app (by live push from the day it is switched on, by CSV import before that), December is imported, and the factory has confirmed detected shifts for 10-15 people over one week (or every mismatch has a fix or a test case).
+Done when (by 8 January): every scan from 1 December to 31 December is in the app, and the factory has confirmed detected shifts for 10-15 people over one week (or every mismatch has a fix or a test case). Scans arrive by live push from the day it is switched on and by CSV import before that; on the CSV route, the days after the 28 December import come in with the re-import after 31 December. 28 December is the date the capture path must be live, not the date December is complete.
 
 This milestone borrows tickets from the milestones below; on GitHub they sit in this milestone, and their titles keep their original numbers:
 - By 28 December: D-2 counting start date, M0-5 production server, M0-6 backups and monitoring, M1-4 employees, M2-1 device, M2-2 real payload, M2-3 ingest endpoint, M2-4 employee matching, M2-7 import December, M2-8 terminal pushing live
