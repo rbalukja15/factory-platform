@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "drf_spectacular",
     "core",
+    "people",
 ]
 
 MIDDLEWARE = [
@@ -117,6 +118,8 @@ REST_FRAMEWORK = {
         "rest_framework.permissions.IsAuthenticated",
     ],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    # Every list is paged, so a list that grows (history, employees) never comes back whole.
+    "DEFAULT_PAGINATION_CLASS": "core.pagination.PagePagination",
     # Only the sign-in endpoints throttle (core.auth); counts live in CACHES.
     # Failed logins per email and address are counted by core.auth.LoginFailures.
     "DEFAULT_THROTTLE_RATES": {
@@ -158,6 +161,9 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     # Company.locale and User.language share one choice set: one enum in the schema.
     "ENUM_NAME_OVERRIDES": {"LanguageEnum": "config.settings.base.LANGUAGES"},
+    # Separate request and response types, so the app is not asked to send read-only
+    # fields (id, full_name) and does not expect write-only ones (reason) back.
+    "COMPONENT_SPLIT_REQUEST": True,
 }
 
 # Celery: Redis as broker. Results are not needed yet.

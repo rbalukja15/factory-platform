@@ -117,7 +117,7 @@ class TestScopedViewSet:
     def test_list_shows_only_own_company(self, client_a, widgets):
         response = client_a.get("/widgets/")
         assert response.status_code == 200
-        assert [w["name"] for w in response.json()] == ["mine"]
+        assert [w["name"] for w in response.json()["results"]] == ["mine"]
 
     def test_other_companys_record_is_not_found(self, client_a, widgets):
         _, theirs = widgets
@@ -153,5 +153,5 @@ class TestScopedViewSet:
         client.force_authenticate(
             django_user_model.objects.create_user("nobody@example.com", password="x")
         )
-        assert client.get("/widgets/").json() == []
+        assert client.get("/widgets/").json()["results"] == []
         assert client.post("/widgets/", {"name": "x"}, format="json").status_code == 403

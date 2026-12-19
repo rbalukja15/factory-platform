@@ -30,6 +30,9 @@ __all__ = ["READ_CAPABILITY", "AuditAction", "AuditLogImmutableError", "record",
 READ_CAPABILITY: dict[str, Capability] = {
     "core.company": Capability.MANAGE_SYSTEM,
     "core.user": Capability.MANAGE_SYSTEM,
+    # Office and admin only: a history holds every old value and reason, so shift
+    # leaders, who may read the list, do not see it (Mario, 2026-12-19).
+    "people.employee": Capability.EDIT_EMPLOYEES,
 }
 
 # Never copied into the log, whatever the model.
@@ -107,7 +110,7 @@ def record(
     return AuditLog.objects.create(
         company_id=company.pk if company else _company_id_of(obj, user),
         actor=user,
-        actor_label=label,
+        actor_label=label[: AuditLog._meta.get_field("actor_label").max_length],
         action=action,
         object_type=ContentType.objects.get_for_model(obj),
         object_id=str(obj.pk),

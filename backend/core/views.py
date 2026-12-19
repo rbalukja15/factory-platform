@@ -1,9 +1,10 @@
 import logging
+import uuid
 
 from django.apps import apps
 from django.conf import settings
 from django.contrib.contenttypes.models import ContentType
-from django.db import connection, transaction
+from django.db import connection, models, transaction
 from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
 from rest_framework import serializers, status
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
@@ -94,7 +95,6 @@ class AuditLogView(CompanyScopedMixin, ListAPIView):
 
     serializer_class = AuditLogSerializer
     queryset = AuditLog.objects.select_related("object_type")
-    pagination_class = None
 
     def get_queryset(self):
         object_type = self.request.query_params.get("object_type", "")
@@ -108,5 +108,12 @@ class AuditLogView(CompanyScopedMixin, ListAPIView):
             raise ValidationError({"object_type": "No history is kept for this kind of record."})
         if not has_capability(self.request.user, capability):
             raise PermissionDenied()
-        content_type = ContentType.objects.get_for_model(apps.get_model(object_type))
+        model = apps.get_model(object_type)
+        if isinstance(model._meta.pk, models.UUIDField):
+            # Stored lower-case; an id in another case would look like "no history".
+            try:
+                object_id = str(uuid.UUID(object_id))
+            except ValueError:
+                raise ValidationError({"object_id": "Not a valid id."}) from None
+        content_type = ContentType.objects.get_for_model(model)
         return super().get_queryset().filter(object_type=content_type, object_id=object_id)

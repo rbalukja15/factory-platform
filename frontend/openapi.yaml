@@ -45,6 +45,18 @@ paths:
           type: string
         description: Model label, e.g. `core.company`.
         required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
       tags:
       - v1
       security:
@@ -54,9 +66,7 @@ paths:
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/AuditLog'
+                $ref: '#/components/schemas/PaginatedAuditLogList'
           description: ''
   /api/v1/auth/csrf/:
     get:
@@ -83,13 +93,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Login'
+              $ref: '#/components/schemas/LoginRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/Login'
+              $ref: '#/components/schemas/LoginRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/Login'
+              $ref: '#/components/schemas/LoginRequest'
         required: true
       security:
       - cookieAuth: []
@@ -140,13 +150,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PatchedMe'
+              $ref: '#/components/schemas/PatchedMeRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/PatchedMe'
+              $ref: '#/components/schemas/PatchedMeRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/PatchedMe'
+              $ref: '#/components/schemas/PatchedMeRequest'
       security:
       - cookieAuth: []
       responses:
@@ -171,13 +181,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PasswordReset'
+              $ref: '#/components/schemas/PasswordResetRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/PasswordReset'
+              $ref: '#/components/schemas/PasswordResetRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/PasswordReset'
+              $ref: '#/components/schemas/PasswordResetRequest'
         required: true
       security:
       - cookieAuth: []
@@ -196,13 +206,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/PasswordResetConfirm'
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/PasswordResetConfirm'
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/PasswordResetConfirm'
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
         required: true
       security:
       - cookieAuth: []
@@ -227,6 +237,236 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Company'
+          description: ''
+  /api/v1/employees/:
+    get:
+      operationId: v1_employees_list
+      description: |-
+        Employees of the user's company (spec section 3.2).
+
+        No delete: people leave (status `left`), and their punches and payslips
+        keep pointing at them. Every create and change writes an audit entry.
+      parameters:
+      - in: query
+        name: department
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Part of the name or terminal number.
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - active
+          - inactive
+          - left
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEmployeeList'
+          description: ''
+    post:
+      operationId: v1_employees_create
+      description: |-
+        Employees of the user's company (spec section 3.2).
+
+        No delete: people leave (status `left`), and their punches and payslips
+        keep pointing at them. Every create and change writes an audit entry.
+      parameters:
+      - in: query
+        name: department
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Part of the name or terminal number.
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - active
+          - inactive
+          - left
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmployeeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmployeeRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+          description: ''
+  /api/v1/employees/{id}/:
+    get:
+      operationId: v1_employees_retrieve
+      description: |-
+        Employees of the user's company (spec section 3.2).
+
+        No delete: people leave (status `left`), and their punches and payslips
+        keep pointing at them. Every create and change writes an audit entry.
+      parameters:
+      - in: query
+        name: department
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this employee.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Part of the name or terminal number.
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - active
+          - inactive
+          - left
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+          description: ''
+    patch:
+      operationId: v1_employees_partial_update
+      description: |-
+        Employees of the user's company (spec section 3.2).
+
+        No delete: people leave (status `left`), and their punches and payslips
+        keep pointing at them. Every create and change writes an audit entry.
+      parameters:
+      - in: query
+        name: department
+        schema:
+          type: string
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this employee.
+        required: true
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Part of the name or terminal number.
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - active
+          - inactive
+          - left
+      tags:
+      - v1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEmployeeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedEmployeeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedEmployeeRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+          description: ''
+  /api/v1/employees/departments/:
+    get:
+      operationId: v1_employees_departments_retrieve
+      description: Departments in use, for the form's suggestions.
+      parameters:
+      - in: query
+        name: department
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Part of the name or terminal number.
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - active
+          - inactive
+          - left
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
           description: ''
 components:
   schemas:
@@ -342,6 +582,118 @@ components:
       - name
       - nipt
       - timezone
+    Employee:
+      type: object
+      description: |-
+        An employee for the office screens.
+
+        `reason` goes to the audit log only. It is required to change a record and
+        optional when adding one. `needs_review` is cleared by the review flow (M2),
+        not by a plain edit.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        external_no:
+          type: string
+          title: Terminal number
+          description: The employee number on the attendance terminal.
+          maxLength: 32
+        first_name:
+          type: string
+          title: Emër
+          maxLength: 100
+        last_name:
+          type: string
+          title: Mbiemër
+          maxLength: 100
+        full_name:
+          type: string
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        hire_date:
+          type: string
+          format: date
+          nullable: true
+        leave_date:
+          type: string
+          format: date
+          nullable: true
+        department:
+          type: string
+          maxLength: 64
+        is_shift_worker:
+          type: boolean
+          title: Works shifts
+        needs_review:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - external_no
+      - first_name
+      - full_name
+      - id
+      - needs_review
+      - updated_at
+    EmployeeRequest:
+      type: object
+      description: |-
+        An employee for the office screens.
+
+        `reason` goes to the audit log only. It is required to change a record and
+        optional when adding one. `needs_review` is cleared by the review flow (M2),
+        not by a plain edit.
+      properties:
+        external_no:
+          type: string
+          minLength: 1
+          title: Terminal number
+          description: The employee number on the attendance terminal.
+          maxLength: 32
+        first_name:
+          type: string
+          minLength: 1
+          title: Emër
+          maxLength: 100
+        last_name:
+          type: string
+          title: Mbiemër
+          maxLength: 100
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        hire_date:
+          type: string
+          format: date
+          nullable: true
+        leave_date:
+          type: string
+          format: date
+          nullable: true
+        department:
+          type: string
+          maxLength: 64
+        is_shift_worker:
+          type: boolean
+          title: Works shifts
+        reason:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 1000
+      required:
+      - external_no
+      - first_name
     Health:
       type: object
       properties:
@@ -363,14 +715,16 @@ components:
       description: |-
         * `sq` - Shqip
         * `en` - English
-    Login:
+    LoginRequest:
       type: object
       properties:
         email:
           type: string
           format: email
+          minLength: 1
         password:
           type: string
+          minLength: 1
       required:
       - email
       - password
@@ -419,64 +773,129 @@ components:
       - id
       - last_name
       - role
-    PasswordReset:
+    PaginatedAuditLogList:
       type: object
-      properties:
-        email:
-          type: string
-          format: email
       required:
-      - email
-    PasswordResetConfirm:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLog'
+    PaginatedEmployeeList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Employee'
+    PasswordResetConfirmRequest:
       type: object
       properties:
         uid:
           type: string
+          minLength: 1
         token:
           type: string
+          minLength: 1
         new_password:
           type: string
+          minLength: 1
       required:
       - new_password
       - token
       - uid
-    PatchedMe:
+    PasswordResetRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+      required:
+      - email
+    PatchedEmployeeRequest:
+      type: object
+      description: |-
+        An employee for the office screens.
+
+        `reason` goes to the audit log only. It is required to change a record and
+        optional when adding one. `needs_review` is cleared by the review flow (M2),
+        not by a plain edit.
+      properties:
+        external_no:
+          type: string
+          minLength: 1
+          title: Terminal number
+          description: The employee number on the attendance terminal.
+          maxLength: 32
+        first_name:
+          type: string
+          minLength: 1
+          title: Emër
+          maxLength: 100
+        last_name:
+          type: string
+          title: Mbiemër
+          maxLength: 100
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        hire_date:
+          type: string
+          format: date
+          nullable: true
+        leave_date:
+          type: string
+          format: date
+          nullable: true
+        department:
+          type: string
+          maxLength: 64
+        is_shift_worker:
+          type: boolean
+          title: Works shifts
+        reason:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 1000
+    PatchedMeRequest:
       type: object
       description: The signed-in user, with what they may do so the app can hide the
         rest.
       properties:
-        id:
-          type: integer
-          readOnly: true
-        email:
-          type: string
-          format: email
-          readOnly: true
-          title: Adresë email
-        first_name:
-          type: string
-          readOnly: true
-          title: Emër
-        last_name:
-          type: string
-          readOnly: true
-          title: Mbiemër
-        role:
-          allOf:
-          - $ref: '#/components/schemas/RoleEnum'
-          readOnly: true
         language:
           $ref: '#/components/schemas/LanguageEnum'
-        company:
-          allOf:
-          - $ref: '#/components/schemas/Company'
-          readOnly: true
-          nullable: true
-        capabilities:
-          type: array
-          items:
-            $ref: '#/components/schemas/CapabilitiesEnum'
-          readOnly: true
     RoleEnum:
       enum:
       - owner
@@ -489,6 +908,16 @@ components:
         * `office` - office
         * `shift_leader` - shift leader
         * `admin` - admin
+    StatusEnum:
+      enum:
+      - active
+      - inactive
+      - left
+      type: string
+      description: |-
+        * `active` - aktiv
+        * `inactive` - inactive
+        * `left` - left
   securitySchemes:
     cookieAuth:
       type: apiKey

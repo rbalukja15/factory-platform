@@ -13,7 +13,8 @@
     "darkMode": "Dark mode",
     "lightMode": "Light mode",
     "logout": "Sign out",
-    "account": "Account"
+    "account": "Account",
+    "employees": "Employees"
   },
   "home": {
     "title": "Welcome",
@@ -65,5 +66,81 @@
     "retry": "Try again",
     "loading": "Loading…",
     "logoutFailed": "You are still signed in."
+  },
+  "employees": {
+    "title": "Employees",
+    "subtitle": "{count, plural, =0 {No one yet} one {# person} other {# people}}",
+    "add": "Add employee",
+    "search": "Search employees",
+    "searchPlaceholder": "Name or terminal number",
+    "statusFilter": "Status",
+    "all": "All",
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive",
+      "left": "Left"
+    },
+    "number": "No. {number}",
+    "needsReview": "To review",
+    "noDepartment": "No department",
+    "loadMore": "Show more",
+    "emptyTitle": "No employees yet",
+    "emptyDescription": "Add them one by one, or ask the admin to import the list from the terminal.",
+    "noMatchesTitle": "No one matches",
+    "noMatchesDescription": "Try another name or number, or another status.",
+    "notFound": "This employee does not exist or belongs to another company.",
+    "back": "Employees",
+    "details": "Details",
+    "edit": "Edit",
+    "history": "History",
+    "noHistory": "No changes recorded yet.",
+    "yes": "Yes",
+    "no": "No",
+    "fields": {
+      "external_no": "Terminal number",
+      "first_name": "First name",
+      "last_name": "Last name",
+      "status": "Status",
+      "hire_date": "Hire date",
+      "leave_date": "Leave date",
+      "department": "Department",
+      "is_shift_worker": "Works shifts",
+      "needs_review": "Needs review",
+      "company": "Company"
+    },
+    "help": {
+      "external_no": "The employee number on the attendance terminal.",
+      "department": "Pick one in use or type a new one.",
+      "leave_date": "Required when the person has left.",
+      "is_shift_worker": "Off for office staff who work fixed hours."
+    },
+    "reason": "Reason for the change",
+    "reasonHelp": "Kept in the history with the change.",
+    "newTitle": "New employee",
+    "editTitle": "Edit {name}",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "nothingChanged": "Nothing has changed.",
+    "errors": {
+      "required": "Required.",
+      "numberTaken": "Another employee already has this terminal number.",
+      "leaveBeforeHire": "The leave date is before the hire date.",
+      "leftNeedsDate": "Someone who has left needs a leave date.",
+      "reasonRequired": "Say why you are changing this record.",
+      "forbidden": "You may not change employees.",
+      "save": "Not saved. Check the fields marked in red.",
+      "offline": "The server is not responding. Check the connection and try again.",
+      "onlyLeftHasDate": "Only someone who has left has a leave date.",
+      "server": "Something went wrong on the server. Try again, or tell the admin."
+    },
+    "action": {
+      "create": "Added",
+      "update": "Changed",
+      "correct": "Corrected"
+    },
+    "empty": "empty",
+    "retry": "Try again",
+    "loading": "Loading…"
   }
 }

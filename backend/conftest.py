@@ -1,3 +1,5 @@
+"""Fixtures shared by every app's tests."""
+
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.cache import cache

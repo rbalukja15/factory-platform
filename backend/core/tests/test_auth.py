@@ -320,6 +320,15 @@ ENDPOINTS = [
     # record get their reader in core.audit.READ_CAPABILITY.
     ("audit-log", "get", {Role.ADMIN}, f"?object_type=core.company&object_id={uuid.uuid4()}"),
     ("audit-log", "get", {Role.ADMIN}, "?object_type=core.user&object_id=1"),
+    # Everyone who signs in sees employees; writes are tested in people/tests.
+    ("employee-list", "get", set(Role), ""),
+    ("employee-departments", "get", set(Role), ""),
+    (
+        "audit-log",
+        "get",
+        {Role.OFFICE, Role.ADMIN},
+        f"?object_type=people.employee&object_id={uuid.uuid4()}",
+    ),
 ]
 
 

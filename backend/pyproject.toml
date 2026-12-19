@@ -43,6 +43,7 @@ ignore = []
 
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101", "S105", "S106"]
+"conftest.py" = ["S101", "S105", "S106"]
 
 # Lenient for now (spec: "mypy, lenient at first"): untyped functions are not
 # checked and libraries without stubs are skipped. Tighten per app as code lands.

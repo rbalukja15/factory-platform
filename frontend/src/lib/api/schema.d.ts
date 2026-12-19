@@ -178,6 +178,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/employees/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Employees of the user's company (spec section 3.2).
+         *
+         *     No delete: people leave (status `left`), and their punches and payslips
+         *     keep pointing at them. Every create and change writes an audit entry.
+         */
+        get: operations["v1_employees_list"];
+        put?: never;
+        /**
+         * @description Employees of the user's company (spec section 3.2).
+         *
+         *     No delete: people leave (status `left`), and their punches and payslips
+         *     keep pointing at them. Every create and change writes an audit entry.
+         */
+        post: operations["v1_employees_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/employees/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description Employees of the user's company (spec section 3.2).
+         *
+         *     No delete: people leave (status `left`), and their punches and payslips
+         *     keep pointing at them. Every create and change writes an audit entry.
+         */
+        get: operations["v1_employees_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * @description Employees of the user's company (spec section 3.2).
+         *
+         *     No delete: people leave (status `left`), and their punches and payslips
+         *     keep pointing at them. Every create and change writes an audit entry.
+         */
+        patch: operations["v1_employees_partial_update"];
+        trace?: never;
+    };
+    "/api/v1/employees/departments/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Departments in use, for the form's suggestions. */
+        get: operations["v1_employees_departments_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -228,6 +301,67 @@ export interface components {
             /** Language */
             readonly locale: components["schemas"]["LanguageEnum"];
         };
+        /**
+         * @description An employee for the office screens.
+         *
+         *     `reason` goes to the audit log only. It is required to change a record and
+         *     optional when adding one. `needs_review` is cleared by the review flow (M2),
+         *     not by a plain edit.
+         */
+        Employee: {
+            /** Format: uuid */
+            readonly id: string;
+            /**
+             * Terminal number
+             * @description The employee number on the attendance terminal.
+             */
+            external_no: string;
+            /** Emër */
+            first_name: string;
+            /** Mbiemër */
+            last_name?: string;
+            readonly full_name: string;
+            status?: components["schemas"]["StatusEnum"];
+            /** Format: date */
+            hire_date?: string | null;
+            /** Format: date */
+            leave_date?: string | null;
+            department?: string;
+            /** Works shifts */
+            is_shift_worker?: boolean;
+            readonly needs_review: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        /**
+         * @description An employee for the office screens.
+         *
+         *     `reason` goes to the audit log only. It is required to change a record and
+         *     optional when adding one. `needs_review` is cleared by the review flow (M2),
+         *     not by a plain edit.
+         */
+        EmployeeRequest: {
+            /**
+             * Terminal number
+             * @description The employee number on the attendance terminal.
+             */
+            external_no: string;
+            /** Emër */
+            first_name: string;
+            /** Mbiemër */
+            last_name?: string;
+            status?: components["schemas"]["StatusEnum"];
+            /** Format: date */
+            hire_date?: string | null;
+            /** Format: date */
+            leave_date?: string | null;
+            department?: string;
+            /** Works shifts */
+            is_shift_worker?: boolean;
+            reason?: string;
+        };
         Health: {
             status: string;
             sha: string;
@@ -239,7 +373,7 @@ export interface components {
          * @enum {string}
          */
         LanguageEnum: "sq" | "en";
-        Login: {
+        LoginRequest: {
             /** Format: email */
             email: string;
             password: string;
@@ -261,31 +395,75 @@ export interface components {
             readonly company: components["schemas"]["Company"] | null;
             readonly capabilities: components["schemas"]["CapabilitiesEnum"][];
         };
-        PasswordReset: {
-            /** Format: email */
-            email: string;
+        PaginatedAuditLogList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["AuditLog"][];
         };
-        PasswordResetConfirm: {
+        PaginatedEmployeeList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Employee"][];
+        };
+        PasswordResetConfirmRequest: {
             uid: string;
             token: string;
             new_password: string;
         };
-        /** @description The signed-in user, with what they may do so the app can hide the rest. */
-        PatchedMe: {
-            readonly id?: number;
+        PasswordResetRequest: {
+            /** Format: email */
+            email: string;
+        };
+        /**
+         * @description An employee for the office screens.
+         *
+         *     `reason` goes to the audit log only. It is required to change a record and
+         *     optional when adding one. `needs_review` is cleared by the review flow (M2),
+         *     not by a plain edit.
+         */
+        PatchedEmployeeRequest: {
             /**
-             * Adresë email
-             * Format: email
+             * Terminal number
+             * @description The employee number on the attendance terminal.
              */
-            readonly email?: string;
+            external_no?: string;
             /** Emër */
-            readonly first_name?: string;
+            first_name?: string;
             /** Mbiemër */
-            readonly last_name?: string;
-            readonly role?: components["schemas"]["RoleEnum"];
+            last_name?: string;
+            status?: components["schemas"]["StatusEnum"];
+            /** Format: date */
+            hire_date?: string | null;
+            /** Format: date */
+            leave_date?: string | null;
+            department?: string;
+            /** Works shifts */
+            is_shift_worker?: boolean;
+            reason?: string;
+        };
+        /** @description The signed-in user, with what they may do so the app can hide the rest. */
+        PatchedMeRequest: {
             language?: components["schemas"]["LanguageEnum"];
-            readonly company?: components["schemas"]["Company"] | null;
-            readonly capabilities?: components["schemas"]["CapabilitiesEnum"][];
         };
         /**
          * @description * `owner` - owner
@@ -295,6 +473,13 @@ export interface components {
          * @enum {string}
          */
         RoleEnum: "owner" | "office" | "shift_leader" | "admin";
+        /**
+         * @description * `active` - aktiv
+         *     * `inactive` - inactive
+         *     * `left` - left
+         * @enum {string}
+         */
+        StatusEnum: "active" | "inactive" | "left";
     };
     responses: never;
     parameters: never;
@@ -337,6 +522,10 @@ export interface operations {
                 object_id: string;
                 /** @description Model label, e.g. `core.company`. */
                 object_type: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
             };
             header?: never;
             path?: never;
@@ -349,7 +538,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AuditLog"][];
+                    "application/json": components["schemas"]["PaginatedAuditLogList"];
                 };
             };
         };
@@ -381,9 +570,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Login"];
-                "application/x-www-form-urlencoded": components["schemas"]["Login"];
-                "multipart/form-data": components["schemas"]["Login"];
+                "application/json": components["schemas"]["LoginRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["LoginRequest"];
+                "multipart/form-data": components["schemas"]["LoginRequest"];
             };
         };
         responses: {
@@ -443,9 +632,9 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["PatchedMe"];
-                "application/x-www-form-urlencoded": components["schemas"]["PatchedMe"];
-                "multipart/form-data": components["schemas"]["PatchedMe"];
+                "application/json": components["schemas"]["PatchedMeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedMeRequest"];
+                "multipart/form-data": components["schemas"]["PatchedMeRequest"];
             };
         };
         responses: {
@@ -468,9 +657,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PasswordReset"];
-                "application/x-www-form-urlencoded": components["schemas"]["PasswordReset"];
-                "multipart/form-data": components["schemas"]["PasswordReset"];
+                "application/json": components["schemas"]["PasswordResetRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PasswordResetRequest"];
+                "multipart/form-data": components["schemas"]["PasswordResetRequest"];
             };
         };
         responses: {
@@ -492,9 +681,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PasswordResetConfirm"];
-                "application/x-www-form-urlencoded": components["schemas"]["PasswordResetConfirm"];
-                "multipart/form-data": components["schemas"]["PasswordResetConfirm"];
+                "application/json": components["schemas"]["PasswordResetConfirmRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PasswordResetConfirmRequest"];
+                "multipart/form-data": components["schemas"]["PasswordResetConfirmRequest"];
             };
         };
         responses: {
@@ -522,6 +711,148 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Company"];
+                };
+            };
+        };
+    };
+    v1_employees_list: {
+        parameters: {
+            query?: {
+                department?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description Part of the name or terminal number. */
+                search?: string;
+                status?: "active" | "inactive" | "left";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedEmployeeList"];
+                };
+            };
+        };
+    };
+    v1_employees_create: {
+        parameters: {
+            query?: {
+                department?: string;
+                /** @description Part of the name or terminal number. */
+                search?: string;
+                status?: "active" | "inactive" | "left";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmployeeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EmployeeRequest"];
+                "multipart/form-data": components["schemas"]["EmployeeRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Employee"];
+                };
+            };
+        };
+    };
+    v1_employees_retrieve: {
+        parameters: {
+            query?: {
+                department?: string;
+                /** @description Part of the name or terminal number. */
+                search?: string;
+                status?: "active" | "inactive" | "left";
+            };
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this employee. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Employee"];
+                };
+            };
+        };
+    };
+    v1_employees_partial_update: {
+        parameters: {
+            query?: {
+                department?: string;
+                /** @description Part of the name or terminal number. */
+                search?: string;
+                status?: "active" | "inactive" | "left";
+            };
+            header?: never;
+            path: {
+                /** @description A UUID string identifying this employee. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedEmployeeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedEmployeeRequest"];
+                "multipart/form-data": components["schemas"]["PatchedEmployeeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Employee"];
+                };
+            };
+        };
+    };
+    v1_employees_departments_retrieve: {
+        parameters: {
+            query?: {
+                department?: string;
+                /** @description Part of the name or terminal number. */
+                search?: string;
+                status?: "active" | "inactive" | "left";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
                 };
             };
         };
