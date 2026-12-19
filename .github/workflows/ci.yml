@@ -148,6 +148,14 @@ jobs:
           }
           validate ":80" "private_ranges"
           validate "app.example.com" ""
+      # The backup and restore scripts, against a folder standing in for the off-server copy.
+      - name: Backup scripts
+        working-directory: .
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq age rclone
+          shellcheck infra/backup/*.sh
+          infra/backup/test.sh
       # Dependabot bumps the Dockerfiles and compose files but not the copies
       # of those versions in this workflow, so its PRs go red here until the
       # workflow is bumped in the same PR.
