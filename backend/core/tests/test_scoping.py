@@ -19,6 +19,7 @@ UNSCOPED_API_VIEWS = {
     "health",  # liveness, no data
     "schema",  # OpenAPI document, no data
     "docs",  # Swagger UI, no data
+    "ingest-hikvision",  # the device's token is its credential; tested in attendance
     "current-company",  # returns request.user.company, tested in test_company.py
     # Sign-in and the signed-in user's own record, tested in test_auth.py.
     "auth-csrf",

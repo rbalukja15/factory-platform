@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "core",
     "people",
+    "attendance",
     "shifts",
     "timesheets",
 ]
@@ -189,8 +190,22 @@ LOGGING = {
     "formatters": {
         "plain": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"},
     },
+    "filters": {"redact_ingest_token": {"()": "attendance.logfilters.RedactIngestToken"}},
     "handlers": {
-        "console": {"class": "logging.StreamHandler", "formatter": "plain"},
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "plain",
+            # On the handler, so every logger's lines are covered, not one.
+            "filters": ["redact_ingest_token"],
+        },
     },
     "root": {"handlers": ["console"], "level": env.str("LOG_LEVEL", default="INFO")},
+    # Django logs "Not Found: <path>" for every 4xx and 5xx answer.
+    "loggers": {"django.request": {"filters": ["redact_ingest_token"]}},
 }
+
+# The terminal's push endpoint takes plain HTTP only where this is off (local work).
+INGEST_REQUIRE_HTTPS = env.bool("INGEST_REQUIRE_HTTPS", default=True)
+# Largest body the ingest endpoint stores (a pushed event can carry a face image). Only
+# that view reads past Django's own 2.5 MB form limit, which stays for every other view.
+INGEST_MAX_BODY_BYTES = env.int("INGEST_MAX_BODY_BYTES", default=20 * 1024 * 1024)

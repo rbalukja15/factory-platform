@@ -329,6 +329,8 @@ ENDPOINTS = [
         {Role.OFFICE, Role.ADMIN},
         f"?object_type=people.employee&object_id={uuid.uuid4()}",
     ),
+    # Devices are system settings: admin only.
+    ("device-list", "get", {Role.ADMIN}, ""),
     # Settings are the admin's; everyone who sees timesheets reads the holidays.
     ("shift-template-list", "get", {Role.ADMIN}, ""),
     ("detection-settings-list", "get", {Role.ADMIN}, ""),

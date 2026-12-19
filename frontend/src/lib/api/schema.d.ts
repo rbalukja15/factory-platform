@@ -178,6 +178,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/devices/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Health of each terminal, for the admin. Devices are made and rotated in the admin. */
+        get: operations["v1_devices_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/employees/": {
         parameters: {
             query?: never;
@@ -467,6 +484,27 @@ export interface components {
             /** Use code 104 when 75 is missing */
             use_104_as_fallback?: boolean;
             reason?: string;
+        };
+        Device: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Emër */
+            readonly name: string;
+            readonly model: string;
+            /** Aktiv */
+            readonly is_active: boolean;
+            /**
+             * Last event
+             * Format: date-time
+             */
+            readonly last_event_at: string | null;
+            /**
+             * Last backfill
+             * Format: date-time
+             */
+            readonly last_backfill_at: string | null;
+            readonly events_today: number;
+            readonly events_total: number;
         };
         /**
          * @description An employee for the office screens.
@@ -1038,6 +1076,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Company"];
+                };
+            };
+        };
+    };
+    v1_devices_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Device"][];
                 };
             };
         };

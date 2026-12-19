@@ -197,6 +197,7 @@ Celery task that parses RawEvents into Punch with the dedupe constraints, built 
 **Acceptance criteria**
 - Parsing the M2-2 fixtures creates the expected Punch rows
 - Posting the same event twice creates one Punch
+- Decide whether image parts of a pushed body are dropped before storing (faces stay on the terminal, and RawEvent is never purged); until then M2-3a stores whole bodies up to `INGEST_MAX_BODY_BYTES`
 - A body that cannot be parsed is shown as a parse error on the health page, never lost
 - RawEvents received before the parser existed (from M2-2 onwards) can be re-parsed with one command, idempotently
 

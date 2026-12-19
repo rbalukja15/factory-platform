@@ -238,6 +238,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/Company'
           description: ''
+  /api/v1/devices/:
+    get:
+      operationId: v1_devices_list
+      description: Health of each terminal, for the admin. Devices are made and rotated
+        in the admin.
+      tags:
+      - v1
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Device'
+          description: ''
   /api/v1/employees/:
     get:
       operationId: v1_employees_list
@@ -1079,6 +1097,51 @@ components:
           maxLength: 1000
       required:
       - effective_from
+    Device:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+          title: Emër
+        model:
+          type: string
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+          title: Aktiv
+        last_event_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Last event
+        last_backfill_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Last backfill
+        events_today:
+          type: integer
+          readOnly: true
+        events_total:
+          type: integer
+          readOnly: true
+      required:
+      - events_today
+      - events_total
+      - id
+      - is_active
+      - last_backfill_at
+      - last_event_at
+      - model
+      - name
     Employee:
       type: object
       description: |-
