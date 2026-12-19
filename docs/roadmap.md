@@ -43,6 +43,7 @@ Run the detection core on December's real punches and check the result with the 
 - Findings added to `docs/attendance-findings.md` without names or real punches
 - Decision recorded by 8 January: is detection good enough to rely on for January, or what must change first
 - The export and the marked-up sheet stay outside the repo; they hold real names and punches
+- The export is copied off the production server over SSH for the review and deleted from both places once the findings are written up
 
 Depends on D-2, M1-4, M2-4, M2-7 and M3-2.
 
@@ -231,6 +232,7 @@ Counting starts on 1 January 2027; the dry run needs December first. Management 
 
 **Acceptance criteria**
 - Start date is a parameter: 1 December for the dry run, 1 January for real counting
+- On the fallback route (push not live in December), run the import again after 31 December so the last days of December are included
 - For the dry run, use the CSV route (`tools/check_hikvision.py` run at the factory, the CSV kept outside the repo): pulling over ISAPI from the server needs the VPN (M2-5), which comes in January
 - December punches are kept unchanged and never counted: timesheets and pay only include days on or after `Company.counting_starts_on` (1 January 2027), see M4-1
 - Import is idempotent and marks events as `manual_import`
