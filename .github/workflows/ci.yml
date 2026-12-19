@@ -168,11 +168,12 @@ jobs:
         working-directory: .
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq age rclone
+          sudo apt-get install -y -qq age rclone postgresql-client-16
           shellcheck --severity=warning infra/backup/*.sh
           # A table with rows stands in for the app's data.
           psql postgres://factory:factory@localhost:5432/factory -c "create table core_user as select generate_series(1, 5) as id"
-          BACKUP_TEST_PG_URL=postgres://factory:factory@localhost:5432/factory infra/backup/test.sh
+          # pg_dump must match the server's major version (a newer one writes SQL it cannot read).
+          PG_BIN=/usr/lib/postgresql/16/bin/ BACKUP_TEST_PG_URL=postgres://factory:factory@localhost:5432/factory infra/backup/test.sh
       # Dependabot bumps the Dockerfiles and compose files but not the copies
       # of those versions in this workflow, so its PRs go red here until the
       # workflow is bumped in the same PR.
