@@ -12,14 +12,14 @@ Dates:
 - 28 December: capture path live (push, or December imported by CSV)
 - 8 January: December check done with the factory (M3-2, D-1); the milestone is due
 
-Done when: every scan from 1 December to the end of the dry run is in the app (by live push from the day it is switched on, by CSV import before that), December is imported, and the factory has confirmed detected shifts for 10-15 people over one week (or every mismatch has a fix or a test case).
+Done when: every scan from 1 December to 31 December is in the app (by live push from the day it is switched on, by CSV import before that), December is imported, and the factory has confirmed detected shifts for 10-15 people over one week (or every mismatch has a fix or a test case).
 
 This milestone borrows tickets from the milestones below; on GitHub they sit in this milestone, and their titles keep their original numbers:
 - By 28 December: D-2 counting start date, M0-5 production server, M0-6 backups and monitoring, M1-4 employees, M2-1 device, M2-2 real payload, M2-3 ingest endpoint, M2-4 employee matching, M2-7 import December, M2-8 terminal pushing live
 - By 8 January: M3-1 synthetic fixtures, M3-2 detection core, D-1 below
 - Can wait for January: M2-5 VPN and M2-6 nightly backfill, because push plus the import covers the gap
 
-Order for the 28 December list: D-2 and M1-4, then M0-5, then M2-1, M2-3 and M2-4, then M2-2 and M2-8. M2-7 (CSV import) only needs M1-4 and M2-4 and does not need the server to be public. M0-6 must be in place before any real punches are stored on the server, by push or by import.
+Order for the 28 December list: D-2 and M1-4, then M0-5, then M2-1, M2-3 and M2-4, then M2-7, then M2-2 and M2-8. M2-7 (CSV import) needs D-2, M1-4 and M2-4 and runs on the production server, so M0-5 and M0-6 come first; it does not need the server to be public. M0-6 must be in place before any real punches are stored on the server, by push or by import.
 
 If push is not live by 28 December, nothing is lost: import all of December by CSV (M2-7), repeating the import after 31 December so the last days are included, run D-1 on it, and switch the terminal to live push in January. January punches stay on the terminal until then, and the monthly safety copy covers its limited memory.
 
@@ -44,7 +44,7 @@ Run the detection core on December's real punches and check the result with the 
 - Decision recorded: is detection good enough to rely on for January, or what must change first
 - The export and the marked-up sheet stay outside the repo; they hold real names and punches
 
-Depends on M1-4, M2-4, M2-7 and M3-2.
+Depends on D-2, M1-4, M2-4, M2-7 and M3-2.
 
 Book the review day with the factory before 28 December: over the new year the people who know the shifts may not be available.
 
@@ -224,6 +224,8 @@ Counting starts on 1 January 2027; the dry run needs December first. Management 
 - For the dry run, use the CSV route (`tools/check_hikvision.py` run at the factory, the CSV kept outside the repo): pulling over ISAPI from the server needs the VPN (M2-5), which comes in January
 - December punches are kept unchanged and never counted: timesheets and pay only include days on or after `Company.counting_starts_on` (1 January 2027), see M4-1
 - Import is idempotent and marks events as `manual_import`
+- The CSV from `tools/check_hikvision.py` carries the terminal's `serialNo`, so imported and pushed events share the `(device, serial_no)` key; a test with the same event from both routes proves re-importing a period already received by push creates no new punch
+- Runs on the production server (never on a laptop, since the punches are real personal data), after D-2, M1-4, M2-4 and M0-6
 - Imported punches match a count taken on the terminal for the same period
 - Until the backfill job runs, export a monthly safety copy with `tools/check_hikvision.py` (kept outside the repo) so the terminal's limited event memory cannot lose January
 
@@ -261,7 +263,7 @@ Labels: backend
 WorkedShift and ShiftException models; recompute affected employees and window when punches arrive, corrections are made or settings change. Corrected and manual shifts are never overwritten. Spec §3.4, §5.8.
 
 **Acceptance criteria**
-- Recompute never creates shifts or exceptions with a business date before `Company.counting_starts_on` (see D-2)
+- Recompute never creates shifts or exceptions with a business date before `Company.counting_starts_on`; a test proves a December punch creates no WorkedShift or ShiftException (see D-2)
 - A late-arriving backfill punch updates the affected shift and closes the exception it fixes
 - Recompute is idempotent
 
