@@ -108,6 +108,7 @@ class TestAdmin:
         assert AuditLog.objects.count() == before + 1
         entry = AuditLog.objects.latest("created_at")
         assert entry.reason == "Token leaked"
+        assert entry.after is not None
         assert set(entry.after) == {"token_rotated_at"}
         assert "token_hash" not in entry.after
 
