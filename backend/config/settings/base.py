@@ -190,10 +190,13 @@ LOGGING = {
     "formatters": {
         "plain": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"},
     },
+    "filters": {"redact_ingest_token": {"()": "attendance.logfilters.RedactIngestToken"}},
     "handlers": {
         "console": {"class": "logging.StreamHandler", "formatter": "plain"},
     },
     "root": {"handlers": ["console"], "level": env.str("LOG_LEVEL", default="INFO")},
+    # Django logs "Not Found: <path>" for every 4xx and 5xx answer.
+    "loggers": {"django.request": {"filters": ["redact_ingest_token"]}},
 }
 
 # The terminal's push endpoint takes plain HTTP only where this is off (local work).

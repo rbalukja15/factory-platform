@@ -137,3 +137,16 @@ def test_a_big_body_under_the_ingest_limit_is_stored_whatever_the_site_wide_limi
     body = b"x" * (3 * 1024 * 1024)
     assert post(token, body).status_code == 200
     assert len(bytes(RawEvent.objects.get().body)) == len(body)
+
+
+def test_no_log_line_keeps_the_token(device, caplog) -> None:
+    dev, token = device
+    dev.is_active = False
+    dev.save()
+    with caplog.at_level("DEBUG"):
+        assert post(token, b"{}").status_code == 404
+        assert post("y" * 43, b"{}").status_code == 404
+    lines = [r.getMessage() for r in caplog.records if r.name == "django.request"]
+    assert lines  # Django did log the 404s
+    assert all("/api/ingest/hikvision/REDACTED/" in line for line in lines)
+    assert token not in caplog.text

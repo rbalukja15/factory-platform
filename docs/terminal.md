@@ -39,6 +39,7 @@
 ## Integration plan
 
 - Live: configure one HTTP Listening slot to push events over HTTPS to the cloud app endpoint
-- The ingest URL (`/api/ingest/hikvision/<token>/`) is a secret: whoever has it can forge punches. The admin shows it once when a device is made or rotated. Caddy masks the token in its access log and gunicorn's access log is off, so keep it out of any other log, chat or ticket. Rotate it in the admin if it leaks.
+- The ingest URL (`/api/ingest/hikvision/<token>/`) is a secret: whoever has it can forge punches. The admin shows it once when a device is made or rotated. Caddy masks the token in its access log and gunicorn's access log is off, so keep it out of any other log, chat or ticket. Rotate it in the admin if it leaks. Django's request log is filtered the same way.
+- Raw events are stored whole (up to `INGEST_MAX_BODY_BYTES`) and never purged. Before the terminal goes live, check whether pushed bodies carry face images; if they do, decide in M2-3b whether to drop the image parts (retention rule to be written here).
 - Gap filling: nightly AcsEvent backfill over a VPN (WireGuard on the router or a small on-site box), deduplicated
 - Never expose the terminal's web port to the internet
