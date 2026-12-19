@@ -116,4 +116,10 @@ class AuditLogView(CompanyScopedMixin, ListAPIView):
             except ValueError:
                 raise ValidationError({"object_id": "Not a valid id."}) from None
         content_type = ContentType.objects.get_for_model(model)
-        return super().get_queryset().filter(object_type=content_type, object_id=object_id)
+        # `-pk` breaks ties, so entries made in the same instant keep one order across pages.
+        return (
+            super()
+            .get_queryset()
+            .filter(object_type=content_type, object_id=object_id)
+            .order_by("-created_at", "-pk")
+        )

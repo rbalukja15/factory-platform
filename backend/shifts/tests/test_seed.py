@@ -76,6 +76,24 @@ def test_other_companies_are_left_alone(company_a, company_b):
     assert not ShiftTemplate.objects.filter(company=company_b).exists()
 
 
+@pytest.mark.parametrize("year", ["1899", "2100", "0"])
+def test_a_year_outside_1900_to_2099_is_refused(company_a, year):
+    with pytest.raises(CommandError):
+        run(str(company_a.pk), "--year", year)
+    assert not Holiday.objects.filter(company=company_a).exists()
+
+
+def test_the_default_years_come_from_the_companys_date(company_a, monkeypatch):
+    monkeypatch.setattr(
+        "shifts.management.commands.seed_company_settings.company_year", lambda c: 2040
+    )
+    run(str(company_a.pk))
+    assert set(Holiday.objects.filter(company=company_a).values_list("date__year", flat=True)) == {
+        2040,
+        2041,
+    }
+
+
 def test_unknown_company_is_an_error():
     with pytest.raises(CommandError):
         run("00000000-0000-0000-0000-000000000000")

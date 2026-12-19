@@ -8,6 +8,7 @@ import pytest
 from django.contrib.contenttypes.models import ContentType
 from django.db import DatabaseError, connection, transaction
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from core import audit
@@ -352,6 +353,22 @@ class TestReadEndpoint:
         # Not a model, or a model whose history has no reader yet.
         assert client.get(f"{base}?object_type=nope.nope&object_id=1").status_code == 400
         assert client.get(f"{base}?object_type=scoping_app.widget&object_id=1").status_code == 400
+
+    def test_equal_timestamps_do_not_repeat_or_skip_across_pages(
+        self, make_user, company_a, monkeypatch
+    ):
+        admin = make_user(Role.ADMIN)
+        instant = timezone.now()
+        monkeypatch.setattr(timezone, "now", lambda: instant)  # the same instant for all
+        for n in range(55):
+            audit.record(admin, "update", company_a, reason=f"r{n}")
+        client = APIClient()
+        client.force_authenticate(admin)
+        first = client.get(audit_url(company_a)).json()
+        second = client.get(first["next"]).json()
+        ids = [e["id"] for e in first["results"] + second["results"]]
+        assert len(ids) == len(set(ids)) == 55
+        assert ids == [str(pk) for pk in sorted((i for i in ids), reverse=True)]
 
     def test_is_paged(self, make_user, company_a):
         admin = make_user(Role.ADMIN)

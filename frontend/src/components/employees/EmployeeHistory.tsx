@@ -35,7 +35,11 @@ export default function EmployeeHistory({ employeeId, version }: { employeeId: s
   function apply(data: Awaited<ReturnType<typeof fetchPage>>, append: boolean) {
     if (!data) return setFailed(true);
     setFailed(false);
-    setEntries((current) => [...(append ? (current ?? []) : []), ...data.results]);
+    setEntries((current) => {
+      const kept = append ? (current ?? []) : [];
+      // Pages can overlap when entries are added meanwhile: show each entry once.
+      return [...kept, ...data.results.filter((r) => !kept.some((e) => e.id === r.id))];
+    });
     const nextPage = data.next ? new URL(data.next).searchParams.get('page') : null;
     setNext(nextPage ? Number(nextPage) : null);
   }
@@ -60,7 +64,7 @@ export default function EmployeeHistory({ employeeId, version }: { employeeId: s
 
   return (
     <Panel title={t('history')} icon={<HistoryIcon fontSize="inherit" />}>
-      {failed && <Typography color="error">{t('errors.offline')}</Typography>}
+      {failed && <Typography role="alert" color="error">{t('errors.offline')}</Typography>}
       {entries?.length === 0 && <Typography color="text.secondary">{t('noHistory')}</Typography>}
       {entries && entries.length > 0 && (
         <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>

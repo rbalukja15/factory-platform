@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { Add as AddIcon, CloudOffOutlined as OfflineIcon, GroupsOutlined as PeopleIcon } from '@mui/icons-material';
-import { Box, Button, Stack } from '@mui/material';
+import { Box, Button, Stack, Typography } from '@mui/material';
 import {
   EmptyState,
   FilterChips,
@@ -28,7 +28,7 @@ const DEFAULTS = { q: '', status: 'active' as StatusFilter };
 
 type Loaded =
   | { status: 'offline' }
-  | { status: 'ready'; employees: Employee[]; count: number; next: string | null; loadingMore: boolean };
+  | { status: 'ready'; employees: Employee[]; count: number; next: string | null; loadingMore: boolean; loadMoreFailed?: boolean };
 /** What was loaded, and for which search: a result for an older search shows as loading. */
 type State = Loaded & { key: string };
 
@@ -70,7 +70,7 @@ export default function EmployeeList() {
 
   async function loadMore() {
     if (state.status !== 'ready' || !state.next) return;
-    setState({ ...state, key, loadingMore: true });
+    setState({ ...state, key, loadingMore: true, loadMoreFailed: false });
     // `next` is the server's absolute URL for the following page; keep only its query.
     const page = new URL(state.next).searchParams.get('page') ?? undefined;
     const { data } = await api
@@ -89,8 +89,18 @@ export default function EmployeeList() {
       current?.status !== 'ready' || current.key !== key
         ? current
         : data
-          ? { ...current, employees: [...current.employees, ...data.results], next: data.next ?? null, loadingMore: false }
-          : { ...current, loadingMore: false },
+          ? {
+              ...current,
+              employees: [
+                ...current.employees,
+                // Pages can overlap when someone is added meanwhile: show each person once.
+                ...data.results.filter((r) => !current.employees.some((e) => e.id === r.id)),
+              ],
+              next: data.next ?? null,
+              loadingMore: false,
+              loadMoreFailed: false,
+            }
+          : { ...current, loadingMore: false, loadMoreFailed: true },
     );
   }
 
@@ -172,6 +182,11 @@ export default function EmployeeList() {
               </Box>
             ))}
           </Box>
+          {state.loadMoreFailed && (
+            <Typography role="alert" color="error" sx={{ mt: 1, textAlign: 'center' }}>
+              {t('errors.offline')}
+            </Typography>
+          )}
           {state.next && (
             <Button onClick={loadMore} disabled={state.loadingMore} fullWidth size="large" sx={{ mt: 1, minHeight: 48 }}>
               {t('loadMore')}

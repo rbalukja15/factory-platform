@@ -16,7 +16,9 @@ A row whose number exists already updates that employee: only the cells that
 are filled in and different change, and each change is audited. A blank cell
 never clears a value: to clear one, or to bring someone who left back to work,
 edit the employee in the app. Nothing is
-saved if any row has a problem. The file holds personal data: keep it out of
+saved if any row has a problem. Run it when nobody is editing people: a person changed in the
+app while the import runs is overwritten by the file's cells, and the audit log shows both.
+The file holds personal data: keep it out of
 the repository.
 """
 
