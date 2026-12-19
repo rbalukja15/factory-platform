@@ -21,8 +21,14 @@ echo "docker \$*" >>"$work/calls"
 if [ "\$1 \$2" = "compose ps" ] && [ "\$3" = "--format" ]; then
   for svc in api web worker beat caddy db redis; do
     state=running; [ "\$svc" = "\${STUB_DOWN:-}" ] && state=restarting
-    echo "\$svc \$state"
+    # Like Docker: healthy where there is a health check, a trailing space where there is none.
+    case "\$svc" in api|worker) echo "\$svc \$state healthy" ;; *) echo "\$svc \$state " ;; esac
   done
+fi
+[ "\$1 \$2" = "compose pull" ] && [ -n "\${STUB_PULL_FAIL:-}" ] && { echo "pull access denied" >&2; exit 1; }
+[ "\$1 \$2" = "compose up" ] && [ -n "\${STUB_UP_FAIL:-}" ] && { echo "service migrate didn't complete successfully" >&2; exit 1; }
+if [ "\$1" = "images" ]; then
+  printf '%s\\n' "$sha" "$old" "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 fi
 if [ "\$1 \$2" = "compose exec" ]; then
   [ -n "\${STUB_HEALTH_FAIL:-}" ] && exit 1
@@ -58,6 +64,16 @@ STUB_HEALTH_FAIL=1 deploy "$sha" "$prefix" >"$work/out" 2>&1
 status=$?
 check "an app that never answers fails the deploy" test "$status" -ne 0
 
+# Pull or up failing (a failed migration) also puts the old names back.
+for failing in STUB_PULL_FAIL STUB_UP_FAIL; do
+  printf 'BACKEND_IMAGE=%s/factory-backend:%s\nWEB_IMAGE=%s/factory-web:%s\nGIT_SHA=89abcde\n' "$prefix" "$old" "$prefix" "$old" >"$work/infra/.env"
+  env "$failing=1" bash -c "cd '$work/infra' && ./deploy/deploy.sh $sha $prefix" >"$work/out" 2>&1
+  status=$?
+  check "$failing fails the deploy" test "$status" -ne 0
+  check "$failing: the previous images are named again" grep -qx "BACKEND_IMAGE=$prefix/factory-backend:$old" "$work/infra/.env"
+  check "$failing: the way back is printed" grep -q "to run it: ./deploy/deploy.sh $old" "$work/out"
+done
+
 # A failed deploy puts the previous image names back in .env.
 printf 'BACKEND_IMAGE=%s/factory-backend:%s\nWEB_IMAGE=%s/factory-web:%s\nGIT_SHA=89abcde\n' "$prefix" "$old" "$prefix" "$old" >"$work/infra/.env"
 STUB_HEALTH_FAIL=1 deploy "$sha" "$prefix" >"$work/out" 2>&1
@@ -74,7 +90,9 @@ check "a web service that is not running fails the deploy" test "$status" -ne 0
 # After a good deploy old images are pruned.
 : >"$work/calls"
 deploy "$sha" "$prefix" >/dev/null 2>&1
-check "unused old images are pruned" grep -q "image prune" "$work/calls"
+check "an older release's images are removed" grep -q "rmi $prefix/factory-backend:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" "$work/calls"
+check "the new and the previous release are kept" bash -c "! grep -q 'rmi .*:$sha\\|rmi .*:$old' '$work/calls'"
+check "nothing but the app's images is touched" bash -c "! grep -q 'prune' '$work/calls'"
 
 # bootstrap.sh: arguments and a dry run (it changes nothing).
 check "bootstrap needs a public key" bash -c "! BOOTSTRAP_DRY_RUN=1 '$here/bootstrap.sh'"

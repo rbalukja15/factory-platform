@@ -35,6 +35,25 @@ set_env() {
 prev_backend="$(grep -m1 '^BACKEND_IMAGE=' .env | cut -d= -f2- || true)"
 prev_web="$(grep -m1 '^WEB_IMAGE=' .env | cut -d= -f2- || true)"
 prev_sha="$(grep -m1 '^GIT_SHA=' .env | cut -d= -f2- || true)"
+# From here on, any failure (pull, a migration that fails, the health check) puts the old names
+# back, so a restart by hand never brings the failed version back. Containers are left as they are.
+touched=0
+finished=0
+restore_env() {
+  local status=$?
+  if [ "$status" -ne 0 ] && [ "$touched" -eq 1 ] && [ "$finished" -eq 0 ]; then
+    if [ -n "$prev_backend" ] && [ -n "$prev_web" ]; then
+      set_env BACKEND_IMAGE "$prev_backend"
+      set_env WEB_IMAGE "$prev_web"
+      [ -n "$prev_sha" ] && set_env GIT_SHA "$prev_sha"
+      log "failed. .env names the previous version again; to run it: ./deploy/deploy.sh ${prev_backend##*:} $prefix"
+    else
+      log "failed. This was the first deploy: there is no earlier version to go back to"
+    fi
+  fi
+}
+trap restore_env EXIT
+touched=1
 set_env BACKEND_IMAGE "$prefix/factory-backend:$sha"
 set_env WEB_IMAGE "$prefix/factory-web:$sha"
 set_env GIT_SHA "$short"
@@ -48,7 +67,8 @@ docker compose up -d --remove-orphans
 SERVICES="api web worker beat caddy db redis"
 all_up() {
   local states svc
-  states="$(docker compose ps --format '{{.Service}} {{.State}} {{.Health}}' 2>/dev/null)" || return 1
+  # {{.Health}} is empty for a service without a health check, which leaves a trailing space.
+  states="$(docker compose ps --format '{{.Service}} {{.State}} {{.Health}}' 2>/dev/null | sed 's/[[:space:]]*$//')" || return 1
   for svc in $SERVICES; do
     grep -Eq "^$svc running( healthy)?$" <<<"$states" || return 1
   done
@@ -64,23 +84,22 @@ until out="$(health)" && grep -Eq "\"status\": ?\"ok\"" <<<"$out" && grep -Eq "\
     log "the app did not report commit $short, a working database and every service up in time"
     [ -n "${out:-}" ] && log "last answer: $out"
     docker compose ps >&2 || true
-    # Put the old image names back, so a restart by hand does not bring the failed version
-    # back. The running containers are left as they are, for you to look at.
-    if [ -n "$prev_backend" ] && [ -n "$prev_web" ]; then
-      set_env BACKEND_IMAGE "$prev_backend"
-      set_env WEB_IMAGE "$prev_web"
-      [ -n "$prev_sha" ] && set_env GIT_SHA "$prev_sha"
-      log ".env names the previous version again; to run it: ./deploy/deploy.sh ${prev_backend##*:} $prefix"
-    else
-      log "this was the first deploy: there is no earlier version to go back to"
-    fi
     exit 1
   fi
   sleep 5
 done
 
+finished=1
 echo "$(date -u +%FT%TZ) $sha" >>.deploy-history
 log "deployed $short: $out"
-# Old images pile up (two per release): drop the unused ones older than 30 days. A rollback
-# further back pulls them again from the registry.
-docker image prune -af --filter until=720h >/dev/null || true
+# Old images pile up (two per release). Keep this release and the one before it, remove the
+# app's other images (a rollback further back pulls them again from the registry). Only
+# factory-backend and factory-web: nothing else on the server is touched.
+keep_tag="${prev_backend##*:}"
+for image in factory-backend factory-web; do
+  for tag in $(docker images "$prefix/$image" --format '{{.Tag}}' 2>/dev/null); do
+    if [ "$tag" != "$sha" ] && [ "$tag" != "$keep_tag" ]; then
+      docker rmi "$prefix/$image:$tag" >/dev/null 2>&1 || true
+    fi
+  done
+done
