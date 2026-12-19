@@ -23,7 +23,9 @@ Run the detection core on December's real punches and check the result with the 
 - Findings added to `docs/attendance-findings.md` without names or real punches
 - Decision recorded: is detection good enough to rely on for January, or what must change first
 
-Depends on M2-7 (December imported) and M3-2 (detection core).
+Depends on M1-4, M2-4, M2-7 and M3-2.
+
+Book the review day with the factory before 28 December: over the new year the people who know the shifts may not be available.
 
 ## M0 · Project setup
 Goal: a running skeleton locally and on the server, with CI, so every later ticket ships to production in small steps.
@@ -199,7 +201,7 @@ Counting starts on 1 January 2027; the dry run needs December first. Management 
 **Acceptance criteria**
 - Start date is a parameter: 1 December for the dry run, 1 January for real counting
 - For the dry run, use the CSV route (`tools/check_hikvision.py` run at the factory): pulling over ISAPI from the server needs the VPN (M2-5), which comes in January
-- December punches are kept, marked as test data, and never counted: timesheets and pay count only from a company setting "counting starts on" (1 January 2027)
+- December punches are kept unchanged and never counted: timesheets and pay only include days on or after `Company.counting_starts_on` (1 January 2027), see M4-1
 - Import is idempotent and marks events as `manual_import`
 - Imported punches match a count taken on the terminal for the same period
 - Until the backfill job runs, export a monthly safety copy with `tools/check_hikvision.py` (kept outside the repo) so the terminal's limited event memory cannot lose January
@@ -209,7 +211,8 @@ Labels: infra, needs-input
 Point one HTTP Listening slot at the production ingest URL over HTTPS and monitor for a week alongside the backfill.
 
 **Acceptance criteria**
-- One week with zero events found by backfill that push missed (or every gap explained)
+- Dry run (by 28 December): push is live, and the number of punches the app received matches the terminal's own count for the same days (taken with `tools/check_hikvision.py`)
+- January (after M2-6): one week with zero events found by backfill that push missed, or every gap explained
 
 ## M3 · Shift detection and exceptions
 Goal: the app turns punches into shifts and shows shift leaders what needs fixing.
@@ -284,6 +287,7 @@ TimesheetDay recomputed from shifts, absences and holidays: worked, night (22:00
 **Acceptance criteria**
 - Unit tests for night and holiday overlaps across midnight and month boundaries
 - Recalculates when any input changes
+- Only days on or after `Company.counting_starts_on` are included; a test proves punches before it (the December dry run) never reach timesheets or pay
 
 ### M4-2 Absences and leave
 Labels: backend, frontend

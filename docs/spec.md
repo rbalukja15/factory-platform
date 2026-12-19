@@ -39,6 +39,7 @@ Every business model has `company` (FK), `created_at`, `updated_at`. Primary key
 ### 3.1 `core`
 
 - **Company**: name, nipt (tax id), timezone, locale (`sq`), settings JSON for small flags.
+  - `counting_starts_on` (date, 1 January 2027): timesheets and pay only include days on or after it. Punches before it (the December dry run) stay stored unchanged but are never counted.
 - **User**: Django custom user (email login), company, role (`owner`, `office`, `shift_leader`, `admin`), is_active, preferred language.
 - **AuditLog**: actor (user or system), action (`create`/`update`/`delete`/`approve`/...), object type and id, before/after JSON, reason text, timestamp. Written by a service function, not signals, so every write has an explicit reason.
 
