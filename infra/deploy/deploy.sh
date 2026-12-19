@@ -35,7 +35,6 @@ set_env() {
 prev_backend="$(grep -m1 '^BACKEND_IMAGE=' .env | cut -d= -f2- || true)"
 prev_web="$(grep -m1 '^WEB_IMAGE=' .env | cut -d= -f2- || true)"
 prev_sha="$(grep -m1 '^GIT_SHA=' .env | cut -d= -f2- || true)"
-previous="$prev_backend"
 set_env BACKEND_IMAGE "$prefix/factory-backend:$sha"
 set_env WEB_IMAGE "$prefix/factory-web:$sha"
 set_env GIT_SHA "$short"
