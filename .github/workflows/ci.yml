@@ -167,7 +167,8 @@ jobs:
       - name: Backup scripts
         working-directory: .
         run: |
-          sudo apt-get update -qq
+          # The runner's own PostgreSQL client is newer than the server; take 16 from PostgreSQL's apt repository.
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get install -y -qq age rclone postgresql-client-16
           shellcheck --severity=warning infra/backup/*.sh
           # A table with rows stands in for the app's data.

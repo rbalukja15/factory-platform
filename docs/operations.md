@@ -11,7 +11,7 @@ The scripts are `infra/backup/backup.sh` (backup) and `infra/backup/restore.sh` 
 ### Set it up (once, on the server)
 
 1. **Make the key pair on your own computer**, not the server: `age-keygen -o factory-backup.key`. It prints the public key (`age1...`). Keep `factory-backup.key` in your password manager and a second copy somewhere offline (printed or on a USB stick). **Without it every backup is unreadable.** Never put it on the server except for a restore.
-2. **Choose the off-server storage**: any provider rclone supports (Backblaze B2, an S3 bucket, another server over SFTP). Use an account other than the one the server runs on, so one lost login does not take both.
+2. **Choose the off-server storage**: any provider rclone supports (Backblaze B2, an S3 bucket, another server over SFTP). Use an account other than the one the server runs on, so one lost login does not take both. **Turn on versioning or object lock (or a lifecycle rule that keeps deleted files for 30 days) at the provider.** The server's login can delete files, so without this one break-in could remove the database and every backup together.
 3. On the server: install `age` and `rclone`, then `rclone config` to create a remote, for example `b2`. Check with `rclone lsd b2:`.
 4. In `infra/.env` set `BACKUP_AGE_RECIPIENT` (the public key), `BACKUP_REMOTE` (for example `b2:factory-backups`) and optionally `BACKUP_PING_URL`.
 5. Run it once by hand and check the copy arrived:
@@ -23,7 +23,7 @@ The scripts are `infra/backup/backup.sh` (backup) and `infra/backup/restore.sh` 
    ```
    30 2 * * * cd /srv/factory/infra && ./backup/backup.sh >>"$HOME/factory-backup.log" 2>&1
    ```
-7. Make a free account at a dead-man's-switch service (healthchecks.io or similar), set its URL as `BACKUP_PING_URL`, and have it email you when no ping arrives for 26 hours. A failed run also calls `<url>/fail`, which healthchecks.io turns into an instant alert. That is how a silently failing backup gets noticed.
+7. Make a free account at a dead-man's-switch service (healthchecks.io or similar), set its URL as `BACKUP_PING_URL`, and have it email you when no ping arrives for 26 hours. The 30 and 12 count backups, not days: extra manual runs push the oldest copies out sooner. A failed run also calls `<url>/fail`, which healthchecks.io turns into an instant alert. That is how a silently failing backup gets noticed.
 
 **Do this before any real punch is stored on the server** (by push or by import).
 
