@@ -35,12 +35,23 @@
 - Shift leaders: daily exceptions
 - Later: gate operator, drivers, workers (own hours, leave requests)
 
-## Open questions for the factory
+## Factory answers (2026-12-19)
 
-- Official shift start/end times; are breaks paid?
-- Lateness tolerance; when overtime starts
-- Pay rules from the accountant: base pay, overtime/night/Sunday/holiday premiums, advances, contributions and tax
-- 53 people enrolled on the terminal vs 46 punching: who are the other 7?
+- Shifts: M 06-14, A 14-22, N 22-06. No D shift for now.
+- Breaks are not counted for now: a shift pays its full length.
+- Lateness/earliness tolerance: 10-15 minutes at most; the settings use 15.
+- Shifts under 2 h or over 17 h do not count; adaptable later. Double shifts are allowed.
+- Overtime starts after 8 hours in a day.
+- Shift leader responsibilities: to be worked out later.
+- The 7 enrolled people who never punch: probably the owner and a couple of others. Rule to introduce: the owner punches too.
+- Public holidays: Bank of Albania calendar (2027 loaded). Holidays are currently counted as days by the owner, and people work on them too.
+- Premium percentages and contribution/tax rates: not set; decide after looking at the policies, and list all salaries (not known yet).
+
+## Open questions
+
+- Pay rules from the accountant: base pay, premiums (and whether they add up), advances, contributions and tax
+- Which shift leader is responsible for which people
+- Is a holiday paid when nobody works?
 - Which accounting system exactly, and can the fiscal system export issued invoices?
 
 ## Risks
