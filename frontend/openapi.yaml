@@ -948,7 +948,12 @@ components:
           - $ref: '#/components/schemas/LanguageEnum'
           readOnly: true
           title: Language
+        counting_starts_on:
+          type: string
+          format: date
+          readOnly: true
       required:
+      - counting_starts_on
       - id
       - locale
       - name

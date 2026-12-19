@@ -172,7 +172,13 @@ class TestAdmin:
 
     def test_editing_a_company_needs_a_reason_and_is_audited(self, admin_client, company_a):
         url = reverse("admin:core_company_change", args=[company_a.pk])
-        form = {"name": "Fabrika e re", "nipt": "", "timezone": "Europe/Tirane", "locale": "sq"}
+        form = {
+            "name": "Fabrika e re",
+            "nipt": "",
+            "timezone": "Europe/Tirane",
+            "locale": "sq",
+            "counting_starts_on": "2027-01-01",
+        }
 
         without = admin_client.post(url, {**form, "settings": "{}"})
         assert without.status_code == 200  # the form comes back with an error
@@ -189,6 +195,23 @@ class TestAdmin:
         assert entry.before == {"name": "Fabrika A"}
         assert entry.after == {"name": "Fabrika e re"}
         assert entry.actor_label == "root@example.com"
+
+    def test_changing_the_counting_start_date_is_audited(self, admin_client, company_a):
+        url = reverse("admin:core_company_change", args=[company_a.pk])
+        form = {
+            "name": "Fabrika A",
+            "nipt": "",
+            "timezone": "Europe/Tirane",
+            "locale": "sq",
+            "settings": "{}",
+            "counting_starts_on": "2027-02-01",
+            "audit_reason": "Counting starts a month later",
+        }
+        assert admin_client.post(url, form).status_code == 302
+        entry = AuditLog.objects.get()
+        assert entry.before == {"counting_starts_on": "2027-01-01"}
+        assert entry.after == {"counting_starts_on": "2027-02-01"}
+        assert entry.reason == "Counting starts a month later"
 
     def test_changing_a_users_role_is_audited(self, admin_client, make_user, company_a):
         ana = make_user(Role.SHIFT_LEADER, email="ana@example.com")

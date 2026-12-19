@@ -409,6 +409,8 @@ export interface components {
             readonly timezone: string;
             /** Language */
             readonly locale: components["schemas"]["LanguageEnum"];
+            /** Format: date */
+            readonly counting_starts_on: string;
         };
         /**
          * @description What versioned settings share: the date a version starts, and when it may still change.

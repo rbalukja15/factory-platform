@@ -56,7 +56,7 @@ class AuditedAdminMixin(admin.ModelAdmin):
 class CompanyForm(AuditReasonForm):
     class Meta:
         model = Company
-        fields = ("name", "nipt", "timezone", "locale", "settings")
+        fields = ("name", "nipt", "timezone", "locale", "counting_starts_on", "settings")
 
 
 @admin.register(Company)
