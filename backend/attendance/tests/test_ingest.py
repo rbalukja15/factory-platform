@@ -1,0 +1,123 @@
+"""The raw ingest endpoint stores every body exactly as received (M2-3a)."""
+
+import pytest
+from django.test import Client
+from django.test.utils import override_settings
+from django.urls import reverse
+
+from attendance.models import Device, RawEvent
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def device(company_a) -> tuple[Device, str]:
+    device = Device(company=company_a, name="Hyrja")
+    token = device.rotate_token()
+    device.save()
+    return device, token
+
+
+def url(token: str) -> str:
+    return reverse("ingest-hikvision", args=[token])
+
+
+@pytest.fixture(autouse=True)
+def _https():
+    with override_settings(INGEST_REQUIRE_HTTPS=True):
+        yield
+
+
+def post(token: str, body: bytes, content_type: str = "application/json", **extra):
+    return Client().post(url(token), data=body, content_type=content_type, secure=True, **extra)
+
+
+def test_the_body_is_stored_exactly_as_received(device) -> None:
+    dev, token = device
+    body = b'{"AccessControllerEvent": {"employeeNoString": "7"}}\r\n'
+    response = post(token, body)
+    assert response.status_code == 200
+    event = RawEvent.objects.get()
+    assert bytes(event.body) == body
+    assert event.content_type == "application/json"
+    assert event.device == dev
+    assert event.company == dev.company
+    assert event.received_via == "push"
+
+
+def test_malformed_and_binary_bodies_are_kept(device) -> None:
+    _, token = device
+    for body in (b"{not json", b"\xff\xfe\x00binary", b""):
+        assert post(token, body, "multipart/form-data; boundary=x").status_code == 200
+    assert sorted(bytes(e.body) for e in RawEvent.objects.all()) == sorted(
+        [b"{not json", b"\xff\xfe\x00binary", b""]
+    )
+
+
+def test_a_push_moves_last_event_at(device) -> None:
+    dev, token = device
+    assert dev.last_event_at is None
+    post(token, b"{}")
+    dev.refresh_from_db()
+    assert dev.last_event_at is not None
+
+
+def test_unknown_token_is_404_and_stores_nothing(device) -> None:
+    assert post("x" * 43, b"{}").status_code == 404
+    assert RawEvent.objects.count() == 0
+
+
+def test_a_switched_off_device_is_404(device) -> None:
+    dev, token = device
+    dev.is_active = False
+    dev.save()
+    assert post(token, b"{}").status_code == 404
+    assert RawEvent.objects.count() == 0
+
+
+def test_plain_http_is_refused_and_stores_nothing(device) -> None:
+    _, token = device
+    response = Client().post(url(token), data=b"{}", content_type="application/json")
+    assert response.status_code == 403
+    assert RawEvent.objects.count() == 0
+
+
+def test_behind_the_proxy_https_is_read_from_the_forwarded_header(device) -> None:
+    # Production sets SECURE_PROXY_SSL_HEADER; request.is_secure() honours it.
+    _, token = device
+    with override_settings(SECURE_PROXY_SSL_HEADER=("HTTP_X_FORWARDED_PROTO", "https")):
+        response = Client().post(
+            url(token), data=b"{}", content_type="application/json", HTTP_X_FORWARDED_PROTO="https"
+        )
+    assert response.status_code == 200
+
+
+def test_http_is_allowed_only_when_the_setting_is_off(device) -> None:
+    _, token = device
+    with override_settings(INGEST_REQUIRE_HTTPS=False):
+        assert (
+            Client().post(url(token), data=b"{}", content_type="application/json").status_code
+            == 200
+        )
+
+
+def test_only_post_is_accepted(device) -> None:
+    _, token = device
+    assert Client().get(url(token), secure=True).status_code == 405
+
+
+def test_no_csrf_or_session_is_needed(device) -> None:
+    _, token = device
+    client = Client(enforce_csrf_checks=True)
+    response = client.post(url(token), data=b"{}", content_type="application/json", secure=True)
+    assert response.status_code == 200
+
+
+def test_a_raw_event_cannot_be_edited(device) -> None:
+    _, token = device
+    post(token, b"{}")
+    event = RawEvent.objects.get()
+    event.body = b"changed"
+    with pytest.raises(ValueError, match="never edited"):
+        event.save()
+    assert bytes(RawEvent.objects.get().body) == b"{}"

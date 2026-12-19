@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "core",
     "people",
+    "attendance",
     "shifts",
     "timesheets",
 ]
@@ -194,3 +195,8 @@ LOGGING = {
     },
     "root": {"handlers": ["console"], "level": env.str("LOG_LEVEL", default="INFO")},
 }
+
+# The terminal's push endpoint takes plain HTTP only where this is off (local work).
+INGEST_REQUIRE_HTTPS = env.bool("INGEST_REQUIRE_HTTPS", default=True)
+# A pushed event can carry a face image; a body over the limit would be refused and lost.
+DATA_UPLOAD_MAX_MEMORY_SIZE = 20 * 1024 * 1024
