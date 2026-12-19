@@ -107,7 +107,8 @@ export default function EmployeeDetail({ id, edit = false }: { id: string; edit?
           ]}
         />
       </Panel>
-      <EmployeeHistory employeeId={employee.id} version={employee.updated_at} />
+      {/* The history is for those who may edit: the server refuses it to everyone else. */}
+      {canEdit && <EmployeeHistory employeeId={employee.id} version={employee.updated_at} />}
     </Stack>
   );
 }

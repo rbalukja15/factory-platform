@@ -323,7 +323,12 @@ ENDPOINTS = [
     # Everyone who signs in sees employees; writes are tested in people/tests.
     ("employee-list", "get", set(Role), ""),
     ("employee-departments", "get", set(Role), ""),
-    ("audit-log", "get", set(Role), f"?object_type=people.employee&object_id={uuid.uuid4()}"),
+    (
+        "audit-log",
+        "get",
+        {Role.OFFICE, Role.ADMIN},
+        f"?object_type=people.employee&object_id={uuid.uuid4()}",
+    ),
 ]
 
 

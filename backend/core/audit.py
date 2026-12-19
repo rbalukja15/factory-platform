@@ -30,7 +30,9 @@ __all__ = ["READ_CAPABILITY", "AuditAction", "AuditLogImmutableError", "record",
 READ_CAPABILITY: dict[str, Capability] = {
     "core.company": Capability.MANAGE_SYSTEM,
     "core.user": Capability.MANAGE_SYSTEM,
-    "people.employee": Capability.VIEW_EMPLOYEES,
+    # Office and admin only: a history holds every old value and reason, so shift
+    # leaders, who may read the list, do not see it (Mario, 2026-12-19).
+    "people.employee": Capability.EDIT_EMPLOYEES,
 }
 
 # Never copied into the log, whatever the model.

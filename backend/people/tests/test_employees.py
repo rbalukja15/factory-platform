@@ -366,7 +366,7 @@ def test_only_office_and_admin_change_employees(make_user, make_employee, role, 
 
 
 class TestHistory:
-    def test_anyone_who_sees_employees_reads_their_history(self, make_user, make_employee):
+    def test_only_office_and_admin_read_the_history(self, make_user, make_employee):
         employee = make_employee()
         client_for(make_user(Role.OFFICE)).patch(
             detail(employee), {"first_name": "Ardit", "reason": "Typo"}, format="json"
@@ -374,8 +374,11 @@ class TestHistory:
         url = f"{reverse('audit-log')}?object_type=people.employee&object_id={employee.pk}"
         for role in Role:
             response = client_for(make_user(role, email=f"h-{role}@example.com")).get(url)
-            assert response.status_code == 200, role
-            assert [e["reason"] for e in response.json()["results"]] == ["Typo"]
+            if role in (Role.OFFICE, Role.ADMIN):
+                assert response.status_code == 200, role
+                assert [e["reason"] for e in response.json()["results"]] == ["Typo"]
+            else:
+                assert response.status_code == 403, role
 
 
 def test_a_number_taken_in_a_race_is_a_400_not_a_500(office, make_employee, monkeypatch):
