@@ -77,11 +77,7 @@ class EmployeeViewSet(
         if search := params.get("search", "").strip():
             queryset = queryset.annotate(
                 search_name=Concat("first_name", Value(" "), "last_name")
-            ).filter(
-                Q(external_no__istartswith=search)
-                | Q(search_name__icontains=search)
-                | Q(last_name__icontains=search)
-            )
+            ).filter(Q(external_no__istartswith=search) | Q(search_name__icontains=search))
         return queryset
 
     @transaction.atomic

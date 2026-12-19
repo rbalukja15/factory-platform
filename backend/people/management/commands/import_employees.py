@@ -14,7 +14,8 @@ Columns (header row; case, spaces and underscores ignored):
 
 A row whose number exists already updates that employee: only the cells that
 are filled in and different change, and each change is audited. A blank cell
-never clears a value: to clear one, edit the employee in the app. Nothing is
+never clears a value: to clear one, or to bring someone who left back to work,
+edit the employee in the app. Nothing is
 saved if any row has a problem. The file holds personal data: keep it out of
 the repository.
 """
@@ -82,7 +83,9 @@ def _values(row: dict[str, str]) -> dict:
     values: dict = {}
     if name := cells.pop("name", ""):
         first, _, last = name.partition(" ")
-        values.update(first_name=first, last_name=last.strip())
+        values["first_name"] = first
+        if last.strip():  # a one-word name must not clear the last name already there
+            values["last_name"] = last.strip()
     for key, cell in cells.items():
         if not cell:
             continue

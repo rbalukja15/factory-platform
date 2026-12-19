@@ -144,3 +144,12 @@ def test_a_line_break_inside_a_quoted_cell_stays_in_the_cell(csv_file, company_a
         "1": "Prodhim\x0bTurni A",
         "2": "Zyra",
     }
+
+
+def test_a_one_word_name_keeps_the_last_name(csv_file, company_a):
+    Employee.objects.create(
+        company=company_a, external_no="1", first_name="Arben", last_name="Hoxha"
+    )
+    output = run(csv_file("employeeNoString,name\n1,Arben\n"))
+    assert "unchanged 1" in output
+    assert Employee.objects.get().last_name == "Hoxha"
