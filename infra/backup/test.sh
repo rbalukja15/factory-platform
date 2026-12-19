@@ -80,7 +80,6 @@ check "restore decrypts into the restore command" test "$(cat "$work/restored.ou
 # 7. Optional: a real database, backed up and restored into a new one, then compared.
 if [ -n "${BACKUP_TEST_PG_URL:-}" ]; then
   url="${BACKUP_TEST_PG_URL%/*}"
-  src="${BACKUP_TEST_PG_URL##*/}"
   psql "$url/postgres" -qc "drop database if exists backup_test_restored" >/dev/null 2>&1
   BACKUP_DUMP_CMD="pg_dump --format=custom $BACKUP_TEST_PG_URL" BACKUP_NOW=2030-01-01-020000 "$here/backup.sh" >/dev/null 2>&1
   printf '#!/usr/bin/env bash\nexec pg_restore --no-owner --exit-on-error -d "%s/$1"\n' "$url" >"$work/real_restore.sh"
