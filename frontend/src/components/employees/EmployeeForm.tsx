@@ -29,6 +29,18 @@ import {
   type FormErrors,
 } from '@/lib/employees/form';
 
+const NUMBER_TAKEN_EN = 'Another employee already has this terminal number.';
+const REASON_REQUIRED_EN = 'Say why this record is changed.';
+
+/** The model's column sizes, so the inputs stop before the server would refuse. */
+const MAX_LENGTH: Partial<Record<keyof Form, number>> = {
+  external_no: 32,
+  first_name: 100,
+  last_name: 100,
+  department: 64,
+  reason: 1000,
+};
+
 type ServerErrors = Partial<Record<keyof Form, string>>;
 type Problem = 'save' | 'offline' | 'forbidden' | 'nothingChanged';
 
@@ -73,9 +85,10 @@ export default function EmployeeForm({ employee }: { employee?: Employee }) {
     if (local) return t(`errors.${local}`);
     const remote = server[key];
     if (!remote) return undefined;
-    // The server's own text is English; the two it says most have Albanian here.
-    if (key === 'external_no' && form.external_no.trim()) return t('errors.numberTaken');
-    if (key === 'reason') return t('errors.reasonRequired');
+    // The server's own text is English; the two it says most have Albanian here,
+    // matched on the exact text so any other error on those fields shows as sent.
+    if (key === 'external_no' && remote === NUMBER_TAKEN_EN) return t('errors.numberTaken');
+    if (key === 'reason' && remote === REASON_REQUIRED_EN) return t('errors.reasonRequired');
     return remote;
   }
 
@@ -119,6 +132,7 @@ export default function EmployeeForm({ employee }: { employee?: Employee }) {
     helperText: message(key),
     fullWidth: true,
   });
+  const limit = (key: keyof typeof MAX_LENGTH) => ({ htmlInput: { maxLength: MAX_LENGTH[key] } });
   const cancelHref = employee ? `/employees/${employee.id}` : '/employees';
 
   return (
@@ -135,6 +149,7 @@ export default function EmployeeForm({ employee }: { employee?: Employee }) {
             {...field('external_no')}
             value={form.external_no}
             onChange={(e) => set('external_no', e.target.value)}
+            slotProps={limit('external_no')}
             helperText={message('external_no') ?? t('help.external_no')}
             required
             autoFocus={!editing}
@@ -144,17 +159,32 @@ export default function EmployeeForm({ employee }: { employee?: Employee }) {
             {...field('first_name')}
             value={form.first_name}
             onChange={(e) => set('first_name', e.target.value)}
+            slotProps={limit('first_name')}
             required
             autoComplete="off"
           />
-          <TextField {...field('last_name')} value={form.last_name} onChange={(e) => set('last_name', e.target.value)} autoComplete="off" />
+          <TextField
+            {...field('last_name')}
+            value={form.last_name}
+            onChange={(e) => set('last_name', e.target.value)}
+            slotProps={limit('last_name')}
+            autoComplete="off"
+          />
           <Autocomplete
             freeSolo
             options={departments}
             value={form.department}
             onInputChange={(_, value) => set('department', value)}
             renderInput={(params) => (
-              <TextField {...params} {...field('department')} helperText={message('department') ?? t('help.department')} />
+              <TextField
+                {...params}
+                {...field('department')}
+                helperText={message('department') ?? t('help.department')}
+                slotProps={{
+                  ...params.slotProps,
+                  htmlInput: { ...params.slotProps.htmlInput, maxLength: MAX_LENGTH.department },
+                }}
+              />
             )}
           />
           <TextField
@@ -207,6 +237,7 @@ export default function EmployeeForm({ employee }: { employee?: Employee }) {
               label={t('reason')}
               value={form.reason}
               onChange={(e) => set('reason', e.target.value)}
+              slotProps={limit('reason')}
               error={Boolean(message('reason'))}
               helperText={message('reason') ?? t('reasonHelp')}
               required
