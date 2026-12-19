@@ -4,6 +4,27 @@ Source of truth for the GitHub milestones and issues (created from this file). T
 
 Labels: `backend`, `frontend`, `infra`, `data`, `needs-input` (waiting on the factory or the accountant).
 
+## December dry run
+Goal: test the full capture path on real punches before counting starts on 1 January, so January cannot be lost. Due 31 December.
+Done when: every scan since the switch-over is in the app, December is imported, and the factory has confirmed detected shifts for 10-15 people over one week (or every mismatch has a fix or a test case).
+
+This milestone borrows tickets from the milestones below; on GitHub they sit in this milestone, and their titles keep their original numbers:
+- By 28 December: M0-5 production server, M0-6 backups and monitoring, M1-4 employees, M2-1 device, M2-2 real payload, M2-3 ingest endpoint, M2-4 employee matching, M2-8 terminal pushing live
+- Last week of December into early January: M2-7 import December, M3-1 synthetic fixtures, M3-2 detection core, D-1 below
+- Can wait for January: M2-5 VPN and M2-6 nightly backfill, because push plus the import covers the gap
+
+### D-1 Check December detection with the factory
+Labels: data, needs-input
+Run the detection core on December's real punches and check the result with the factory before January. Pick one week and 10-15 people across all shifts (morning, afternoon, night, day group, at least one person who changed shift). Show their detected shifts (start, end, type, hours, flags) and go through them with Mario's father or a shift leader.
+
+**Acceptance criteria**
+- Every person-day checked is marked correct or wrong, with the real answer for wrong ones
+- Each mismatch becomes a detection rule fix or a new synthetic scenario in M3-1
+- Findings added to `docs/attendance-findings.md` without names or real punches
+- Decision recorded: is detection good enough to rely on for January, or what must change first
+
+Depends on M2-7 (December imported) and M3-2 (detection core).
+
 ## M0 · Project setup
 Goal: a running skeleton locally and on the server, with CI, so every later ticket ships to production in small steps.
 Done when: `docker compose up` runs the stack locally; a push to `main` deploys a hello page at the production domain over HTTPS.
@@ -171,13 +192,14 @@ Celery beat task per device: ISAPI AcsEvent search over the last 48 h, pages of 
 - Events missed by push (simulated by disabling push) are filled
 - Result visible on the health page
 
-### M2-7 Import punches from 1 January
+### M2-7 Import punches from a start date
 Labels: backend, data
-Counting starts on 1 January 2027. Management command that pulls every event from 1 January onwards from the terminal (ISAPI AcsEvent), or imports a punches CSV produced by `tools/check_hikvision.py`, so nothing is lost if the app goes live later in the month. No older history is imported.
+Counting starts on 1 January 2027; the dry run needs December first. Management command that pulls every event from a given start date from the terminal (ISAPI AcsEvent), or imports a punches CSV produced by `tools/check_hikvision.py`.
 
 **Acceptance criteria**
+- Start date is a parameter: 1 December for the dry run, 1 January for real counting
 - Import is idempotent and marks events as `manual_import`
-- All punches since 1 January are in the app, checked against a count on the terminal
+- Imported punches match a count taken on the terminal for the same period
 - Until the backfill job runs, export a monthly safety copy with `tools/check_hikvision.py` (kept outside the repo) so the terminal's limited event memory cannot lose January
 
 ### M2-8 Switch the terminal to live push
