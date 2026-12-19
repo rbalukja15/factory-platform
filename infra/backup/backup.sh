@@ -53,7 +53,23 @@ log() { echo "backup: $*" >&2; }
 mkdir -p "$STAGE"
 partial="$STAGE/.factory-$NOW.partial"
 daily="factory-daily-$NOW.dump.age"
-trap 'rm -f "$partial"' EXIT
+# On any failure: no half file, and an instant alert at services that take "<url>/fail"
+# (healthchecks.io); others notice the missing ping instead.
+cleanup() {
+  local status=$?
+  rm -f "$partial"
+  if [ "$status" -ne 0 ] && [ -n "${BACKUP_PING_URL:-}" ]; then
+    curl -fsS -m 10 -o /dev/null "${BACKUP_PING_URL%/}/fail" || true
+  fi
+}
+trap cleanup EXIT
+
+# One run at a time: a late run and the next night's must not prune and upload together.
+exec 9>"$STAGE/.lock"
+if ! flock -n 9; then
+  log "another backup is still running"
+  exit 1
+fi
 
 # pipefail: a failing pg_dump fails the whole pipe, and no half file is kept.
 # An empty input still encrypts to a file with content, so check the dump itself: every

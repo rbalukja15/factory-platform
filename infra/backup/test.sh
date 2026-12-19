@@ -9,6 +9,11 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 fails=0
 
+# backup.sh reads infra/.env from the folder it runs in: run in an empty one, with none of the
+# settings a real server has, so a test run can never ping a real monitor.
+cd "$work" || exit 1
+unset BACKUP_PING_URL BACKUP_KEEP_DAILY BACKUP_KEEP_MONTHLY RCLONE
+
 age-keygen -o "$work/key.txt" 2>/dev/null
 recipient="$(age-keygen -y "$work/key.txt")"
 export BACKUP_AGE_RECIPIENT="$recipient" BACKUP_REMOTE="$work/remote" BACKUP_STAGE_DIR="$work/stage"
@@ -71,16 +76,16 @@ check "quoted .env values with CRLF work" test "$(find "$work/remote3/daily" -ty
 
 # 4d. After the upload: failures, the ping, a bad retention number, a failing monthly listing.
 mkdir "$work/bin"
-printf '#!/usr/bin/env bash\ntouch "%s/pinged"\n' "$work" >"$work/bin/curl"
+printf '#!/usr/bin/env bash\necho "$*" >>"%s/pings"\n' "$work" >"$work/bin/curl"
 chmod +x "$work/bin/curl"
 rm -f "$work/stage/last-success"
 RCLONE=false BACKUP_PING_URL=http://x PATH="$work/bin:$PATH" BACKUP_NOW=2032-01-01-020000 "$here/backup.sh" >/dev/null 2>&1
 status=$?
 check "a failing rclone fails the run" test "$status" -ne 0
 check "and writes no last-success" test ! -e "$work/stage/last-success"
-check "and sends no ping" test ! -e "$work/pinged"
+check "and sends no success ping" bash -c "! grep -qv '/fail' '$work/pings'"
 BACKUP_PING_URL=http://x PATH="$work/bin:$PATH" BACKUP_NOW=2032-01-02-020000 "$here/backup.sh" >/dev/null 2>&1
-check "a good run sends the ping" test -e "$work/pinged"
+check "a good run sends the ping" grep -qv '/fail' "$work/pings"
 rm -f "$work/stage/last-success"
 BACKUP_KEEP_DAILY="thirty" BACKUP_NOW=2032-01-03-020000 "$here/backup.sh" >/dev/null 2>&1
 status=$?
@@ -92,6 +97,19 @@ chmod +x "$work/rclone-flaky"
 first="$(age -d -i "$work/key.txt" "$work/remote/monthly/factory-monthly-2028-02.dump.age")"
 BACKUP_DUMP_CMD="printf PGDMP-later-dump" RCLONE="$work/rclone-flaky" BACKUP_NOW=2028-02-15-020000 "$here/backup.sh" >/dev/null 2>&1
 check "a failed monthly listing keeps the month's first copy" test "$(age -d -i "$work/key.txt" "$work/remote/monthly/factory-monthly-2028-02.dump.age")" = "$first"
+
+# 4e. Failure pings "<url>/fail"; two runs at once: the second refuses.
+rm -f "$work/pings"
+BACKUP_PING_URL=http://x/abc PATH="$work/bin:$PATH" BACKUP_DUMP_CMD=false BACKUP_NOW=2032-02-01-020000 "$here/backup.sh" >/dev/null 2>&1
+check "a failed run pings /fail" grep -q "http://x/abc/fail" "$work/pings"
+(
+  exec 9>"$work/stage/.lock"
+  flock -n 9
+  BACKUP_NOW=2032-02-02-020000 "$here/backup.sh" >/dev/null 2>&1
+  exit $?
+)
+status=$?
+check "a second run at the same time is refused" test "$status" -ne 0
 
 # 5. Missing settings stop it at once.
 check "no recipient: refused" bash -c "! BACKUP_AGE_RECIPIENT= '$here/backup.sh'"
@@ -105,6 +123,18 @@ printf '#!/usr/bin/env bash\ncat >"%s/restored.out"\n' "$work" >"$work/fake_rest
 chmod +x "$work/fake_restore.sh"
 RESTORE_CREATE_CMD="true" RESTORE_CMD="$work/fake_restore.sh" \
   "$here/restore.sh" "$latest" "$work/key.txt" restore_check >/dev/null 2>&1
+# A wrong key: the new database is created, then removed again.
+age-keygen -o "$work/other.txt" 2>/dev/null
+printf '#!/usr/bin/env bash\necho "$@" >>"%s/created"\n' "$work" >"$work/fake_create.sh"
+printf '#!/usr/bin/env bash\necho "$@" >>"%s/dropped"\n' "$work" >"$work/fake_drop.sh"
+chmod +x "$work/fake_create.sh" "$work/fake_drop.sh"
+printf '#!/usr/bin/env bash\ncat >/dev/null\n' >"$work/sink.sh"
+chmod +x "$work/sink.sh"
+RESTORE_CREATE_CMD="$work/fake_create.sh" RESTORE_DROP_CMD="$work/fake_drop.sh" RESTORE_CMD="$work/sink.sh" \
+  "$here/restore.sh" "$latest" "$work/other.txt" wrong_key_db >/dev/null 2>&1
+status=$?
+check "a wrong key fails the restore" test "$status" -ne 0
+check "and the new database is removed again" grep -q wrong_key_db "$work/dropped"
 check "restore decrypts into the restore command" test "$(cat "$work/restored.out" 2>/dev/null)" = "PGDMP-fake-dump-of-x"
 
 # 7. Optional (PG_BIN, if set, is the folder of the pg_dump matching the server's major version): a real database, backed up and restored into a new one, then compared.

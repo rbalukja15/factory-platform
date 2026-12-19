@@ -17,13 +17,13 @@ The scripts are `infra/backup/backup.sh` (backup) and `infra/backup/restore.sh` 
 5. Run it once by hand and check the copy arrived:
    ```sh
    cd infra && sudo mkdir -p /var/backups/factory && sudo chown "$USER" /var/backups/factory
-   ./backup/backup.sh && rclone ls "$BACKUP_REMOTE"
+   ./backup/backup.sh && rclone ls b2:factory-backups   # your own remote and folder, as in BACKUP_REMOTE
    ```
 6. Schedule it (`crontab -e` as the deploy user; 02:30 server time):
    ```
-   30 2 * * * cd /srv/factory/infra && ./backup/backup.sh >>/var/log/factory-backup.log 2>&1
+   30 2 * * * cd /srv/factory/infra && ./backup/backup.sh >>"$HOME/factory-backup.log" 2>&1
    ```
-7. Make a free account at a dead-man's-switch service (healthchecks.io or similar), set its URL as `BACKUP_PING_URL`, and have it email you when no ping arrives for 26 hours. That is how a silently failing backup gets noticed.
+7. Make a free account at a dead-man's-switch service (healthchecks.io or similar), set its URL as `BACKUP_PING_URL`, and have it email you when no ping arrives for 26 hours. A failed run also calls `<url>/fail`, which healthchecks.io turns into an instant alert. That is how a silently failing backup gets noticed.
 
 **Do this before any real punch is stored on the server** (by push or by import).
 
@@ -45,7 +45,7 @@ A backup that was never restored is not a backup. Do this once after the first b
 5. Clean up: `docker compose exec db dropdb -U factory factory_restore_test`, then delete the key and the copy from `/tmp` (`shred -u`).
 6. Write the date and result in the table below.
 
-`restore.sh` refuses to restore into `factory` itself.
+`restore.sh` refuses to restore into `factory` itself. If a restore fails (wrong key, damaged file) it removes the new database again, so the same command can be run again.
 
 ### Recovering after losing the server
 
