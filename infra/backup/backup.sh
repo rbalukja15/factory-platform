@@ -95,6 +95,7 @@ log "copying $daily off the server"
 # The first backup of each month is also kept as that month's copy. Only a listing that worked
 # (or a folder that does not exist yet, rclone's exit 3) may say "none yet": after a network
 # error we leave the month alone, and --immutable stops an upload ever replacing a copy.
+monthly_failed=0
 status=0
 listing="$("$RCLONE" lsf "$REMOTE/monthly" 2>/dev/null)" || status=$?
 if [ "$status" -ne 0 ] && [ "$status" -ne 3 ]; then
@@ -102,7 +103,7 @@ if [ "$status" -ne 0 ] && [ "$status" -ne 3 ]; then
 elif ! grep -q "^factory-monthly-$MONTH" <<<"$listing"; then
   log "first backup of $MONTH: keeping it as the monthly copy"
   "$RCLONE" copyto --immutable "$STAGE/$daily" "$REMOTE/monthly/factory-monthly-$MONTH.dump.age" \
-    || log "could not write the monthly copy"
+    || { log "could not write the monthly copy"; monthly_failed=1; }
 fi
 
 # Keep the newest N of each kind (names sort by date; 0 keeps everything, as GNU head -n -0). Errors here must not hide a good backup.
@@ -120,6 +121,12 @@ prune monthly "$KEEP_MONTHLY"
 # On this server only the last three stay.
 # shellcheck disable=SC2012
 ls -1t "$STAGE"/factory-daily-*.dump.age 2>/dev/null | tail -n +4 | xargs -r rm -f --
+
+# The daily copy is safe by now; but a monthly copy that cannot be written must not look like success.
+if [ "$monthly_failed" -ne 0 ]; then
+  log "the daily copy is safe, but the monthly copy failed"
+  exit 1
+fi
 
 date -u +%FT%TZ >"$STAGE/last-success"
 if [ -n "${BACKUP_PING_URL:-}" ]; then

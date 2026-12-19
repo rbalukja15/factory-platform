@@ -111,6 +111,17 @@ check "a failed run pings /fail" grep -q "http://x/abc/fail" "$work/pings"
 status=$?
 check "a second run at the same time is refused" test "$status" -ne 0
 
+# 4f. A monthly copy that cannot be written is a failed run (the daily copy is still uploaded).
+printf '#!/usr/bin/env bash\n[ "$1" = copyto ] && [ "$2" = --immutable ] && exit 1\nexec rclone "$@"\n' >"$work/rclone-nomonthly"
+chmod +x "$work/rclone-nomonthly"
+rm -f "$work/stage/last-success" "$work/pings"
+RCLONE="$work/rclone-nomonthly" BACKUP_PING_URL=http://x/def PATH="$work/bin:$PATH" BACKUP_NOW=2033-05-01-020000 "$here/backup.sh" >/dev/null 2>&1
+status=$?
+check "a failing monthly copy fails the run" test "$status" -ne 0
+check "and sends the /fail ping" grep -q "http://x/def/fail" "$work/pings"
+check "and writes no last-success" test ! -e "$work/stage/last-success"
+check "but the daily copy was uploaded" test -f "$work/remote/daily/factory-daily-2033-05-01-020000.dump.age"
+
 # 5. Missing settings stop it at once.
 check "no recipient: refused" bash -c "! BACKUP_AGE_RECIPIENT= '$here/backup.sh'"
 
