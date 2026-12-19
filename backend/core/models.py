@@ -1,3 +1,4 @@
+import datetime
 import uuid
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -9,6 +10,8 @@ from django.db.models.functions import Lower
 from django.utils.translation import gettext_lazy as _
 
 DEFAULT_TIMEZONE = "Europe/Tirane"
+# The factory starts counting shifts and pay on this day; December 2026 is a dry run.
+DEFAULT_COUNTING_STARTS_ON = datetime.date(2027, 1, 1)
 
 
 def validate_timezone(value: str) -> None:
@@ -41,6 +44,11 @@ class Company(TimeStampedUUIDModel):
     )
     locale = models.CharField(
         _("language"), max_length=8, choices=django_settings.LANGUAGES, default="sq"
+    )
+    # Nothing before this local date becomes a shift, exception, timesheet day or pay
+    # line. Punches before it are stored unchanged; only the dry-run report reads them.
+    counting_starts_on = models.DateField(
+        _("counting starts on"), default=DEFAULT_COUNTING_STARTS_ON
     )
     # Small per-company flags; anything with effective dates gets its own versioned model.
     settings = models.JSONField(default=dict, blank=True)

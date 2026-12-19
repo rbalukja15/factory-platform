@@ -8,7 +8,7 @@ from .permissions import Capability, capabilities_of
 class CompanySerializer(serializers.ModelSerializer):
     class Meta:
         model = Company
-        fields = ("id", "name", "nipt", "timezone", "locale")
+        fields = ("id", "name", "nipt", "timezone", "locale", "counting_starts_on")
         read_only_fields = fields
 
 

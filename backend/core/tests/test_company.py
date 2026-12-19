@@ -1,3 +1,5 @@
+import datetime
+
 import pytest
 from django.core.exceptions import ValidationError
 from django.urls import reverse
@@ -32,6 +34,7 @@ def test_current_company_returns_only_the_users_own(client_a, company_a, company
         "nipt": "",
         "timezone": "Europe/Tirane",
         "locale": "sq",
+        "counting_starts_on": "2027-01-01",
     }
 
 
@@ -45,3 +48,9 @@ def test_current_company_is_404_for_a_user_without_one(django_user_model) -> Non
 
 def test_current_company_needs_login() -> None:
     assert APIClient().get(reverse("current-company")).status_code == 403
+
+
+def test_counting_starts_on_1_january_2027_by_default() -> None:
+    company = Company.objects.create(name="Fabrika")
+    company.refresh_from_db()
+    assert company.counting_starts_on == datetime.date(2027, 1, 1)
