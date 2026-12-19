@@ -18,7 +18,7 @@ A small EU VPS with Ubuntu 24.04 (2 vCPU and 4 GB is enough), a public IP and yo
 4. **Let the server pull the images.** The images are private. Make a GitHub token (a fine-grained or classic token with only `read:packages`) and log in once as `deploy`: `echo <token> | docker login ghcr.io -u <your github user> --password-stdin`.
 
 ### 2. GitHub
-1. **Environment:** Settings → Environments → New environment `production`. Under *Required reviewers* add yourself: that is the manual approval step. Optionally limit it to the `main` branch.
+1. **Environment:** Settings → Environments → New environment `production`. Under *Required reviewers* add yourself: that is the manual approval step. Also limit it to the `main` branch (*Deployment branches*), so no other branch can deploy.
 2. **Secrets of that environment:**
 
    | Name | Value |
@@ -30,7 +30,7 @@ A small EU VPS with Ubuntu 24.04 (2 vCPU and 4 GB is enough), a public IP and yo
 3. Settings → Actions → General → Workflow permissions: leave the default; the workflow asks for the `packages: write` it needs.
 
 ### 3. First deploy
-Run the **Deploy** workflow by hand (Actions → Deploy → Run workflow), approve it, and watch the log. The first run builds the images and starts everything. Then:
+Run the **Deploy** workflow by hand (Actions → Deploy → Run workflow), approve it, and watch the log. Run it from `main`; a run from another branch is skipped. A hand-started run without a `sha` takes the latest `main` and does not check CI, so use it only for this first deploy and look at the CI result first. If a new merge is waiting for approval, reject that run before starting a rollback, or roll back on the server with `deploy.sh`. The first run builds the images and starts everything. Then:
 - `https://<domain>/` shows the app; create the first admin: `ssh deploy@<server>`, `cd /srv/factory/infra && docker compose exec api python manage.py createsuperuser`.
 - Sign in to `/admin/`, create the company, then run `docker compose exec api python manage.py seed_company_settings <company-id>` for the shifts, tolerances and holidays.
 - `/api/health` is only for the uptime checker's IPs (`HEALTH_ALLOWED_IPS`); the deploy job checks it from inside the server.
