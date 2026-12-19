@@ -107,7 +107,7 @@ Every business model has `company` (FK), `created_at`, `updated_at`. Primary key
 
 ## 5. Shift detection
 
-Deterministic function: `detect_shifts(employee, window_start, window_end, settings_version) -> [WorkedShift], [ShiftException]`. Pure Python, no ORM inside the core, so it is unit-testable with fixtures.
+Deterministic function: `detect_shifts(employee, window_start, window_end, settings_version) -> [WorkedShift], [ShiftException]`. Pure Python, no ORM inside the core, so it is unit-testable with fixtures. It returns plain, unsaved objects and saves nothing; persisting them (and the `counting_starts_on` guard) is the caller's job, M3-3.
 
 1. **Collect** punches for the window plus 24 h either side: kind `scan_ok` and ManualPunch; `recognised_no_record` (104) only if `use_104_as_fallback`.
 2. **Deduplicate** `scan_ok` per employee within `dedupe_window`, keeping the first. Collapse 104 bursts to their first event and drop a burst if a `scan_ok` exists within 5 minutes.

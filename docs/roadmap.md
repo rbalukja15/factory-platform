@@ -19,7 +19,7 @@ This milestone borrows tickets from the milestones below; on GitHub they sit in 
 - By 8 January: M3-1 synthetic fixtures, M3-2 detection core, D-1 below
 - Can wait for January: M2-5 VPN and M2-6 nightly backfill, because push plus the import covers the gap
 
-Order for the 28 December list: D-2 and M1-4, then M0-5 and M0-6, then M2-1, M2-3 and M2-4, then M2-7, then M2-2 and M2-8. M2-7 (CSV import) needs D-2, M1-4 and M2-4 and runs on the production server, so M0-5 and M0-6 come first; it does not need the server to be public. M0-6 must be in place before any real punches are stored on the server, by push or by import.
+Order for the 28 December list: D-2 and M1-4, then M0-5 and M0-6, then M2-1 and the raw-body store of M2-3 (deployed), then M2-2 (capture real payloads with it), then the M2-3 parser and M2-4, then M2-7, then M2-8. M2-7 (CSV import) needs D-2, M1-4 and M2-4 and runs on the production server, so M0-5 and M0-6 come first; it does not need the server to be public. M0-6 must be in place before any real punches are stored on the server, by push or by import.
 
 If push is not live by 28 December, nothing is lost: import all of December by CSV (M2-7), repeating the import after 31 December so the last days are included, run D-1 on it, and switch the terminal to live push in January. January punches stay on the terminal until then, and the monthly safety copy covers its limited memory.
 
@@ -177,6 +177,7 @@ Labels: data, needs-input
 Configure the terminal's HTTP Listening slot to a temporary HTTPS endpoint (the deployed `/api/ingest/...` that only stores raw bodies), scan a face, and save the payload. Anonymise it into a test fixture.
 
 **Acceptance criteria**
+- The saved payload shows whether it carries `serialNo` and uses the same time format as the CSV from `tools/check_hikvision.py` (decides the dedupe key in M2-7)
 - At least one real payload per event type seen (75, 104, door events) stored as anonymised fixtures in `backend/attendance/tests/fixtures/`
 
 ### M2-3 Push ingest endpoint
@@ -224,7 +225,8 @@ Counting starts on 1 January 2027; the dry run needs December first. Management 
 - For the dry run, use the CSV route (`tools/check_hikvision.py` run at the factory, the CSV kept outside the repo): pulling over ISAPI from the server needs the VPN (M2-5), which comes in January
 - December punches are kept unchanged and never counted: timesheets and pay only include days on or after `Company.counting_starts_on` (1 January 2027), see M4-1
 - Import is idempotent and marks events as `manual_import`
-- The CSV from `tools/check_hikvision.py` carries the terminal's `serialNo`, so imported and pushed events share the `(device, serial_no)` key; a test with the same event from both routes proves re-importing a period already received by push creates no new punch
+- The CSV from `tools/check_hikvision.py` carries the terminal's `serialNo`; if the push payload carries it too (confirmed in M2-2), imported and pushed events share the `(device, serial_no)` key, otherwise both routes use the fallback key. A test with the same event from both routes proves re-importing a period already received by push creates no new punch
+- The CSV (it holds names and card numbers) is copied to the server over SSH, imported, then deleted; names and card numbers are not logged
 - Runs on the production server (never on a laptop, since the punches are real personal data), after D-2, M1-4, M2-4 and M0-6
 - Imported punches match a count taken on the terminal for the same period
 - Until the backfill job runs, export a monthly safety copy with `tools/check_hikvision.py` (kept outside the repo) so the terminal's limited event memory cannot lose January
