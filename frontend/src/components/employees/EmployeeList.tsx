@@ -20,6 +20,7 @@ import {
 } from '@rbalukja15/ui-components';
 import StatusPill from '@/components/employees/StatusPill';
 import { api } from '@/lib/api/client';
+import { mergeById } from '@/lib/employees/pages';
 import { STATUSES, type Employee, type EmployeeStatus } from '@/lib/employees/form';
 import { useSession } from '@/lib/session';
 
@@ -91,11 +92,7 @@ export default function EmployeeList() {
         : data
           ? {
               ...current,
-              employees: [
-                ...current.employees,
-                // Pages can overlap when someone is added meanwhile: show each person once.
-                ...data.results.filter((r) => !current.employees.some((e) => e.id === r.id)),
-              ],
+              employees: mergeById(current.employees, data.results),
               next: data.next ?? null,
               loadingMore: false,
               loadMoreFailed: false,
