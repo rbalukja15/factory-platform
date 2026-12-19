@@ -5,7 +5,7 @@ Source of truth for the GitHub milestones and issues (created from this file). T
 Labels: `backend`, `frontend`, `infra`, `data`, `needs-input` (waiting on the factory or the accountant).
 
 ## December dry run
-Goal: test the full capture path on real punches before counting starts on 1 January, so January cannot be lost.
+Goal: have the capture path live on real punches before counting starts on 1 January, so January cannot be lost, and check shift detection on December in the first week of January, before any January results are relied on (no one relies on them before the first month close).
 
 Dates:
 - 24 December: decide whether the server will be up in time, or take the fallback below
@@ -19,7 +19,7 @@ This milestone borrows tickets from the milestones below; on GitHub they sit in 
 - By 8 January: M3-1 synthetic fixtures, M3-2 detection core, D-1 below
 - Can wait for January: M2-5 VPN and M2-6 nightly backfill, because push plus the import covers the gap
 
-Order for the 28 December list: D-2 and M1-4, then M0-5, then M2-1, M2-3 and M2-4, then M2-7, then M2-2 and M2-8. M2-7 (CSV import) needs D-2, M1-4 and M2-4 and runs on the production server, so M0-5 and M0-6 come first; it does not need the server to be public. M0-6 must be in place before any real punches are stored on the server, by push or by import.
+Order for the 28 December list: D-2 and M1-4, then M0-5 and M0-6, then M2-1, M2-3 and M2-4, then M2-7, then M2-2 and M2-8. M2-7 (CSV import) needs D-2, M1-4 and M2-4 and runs on the production server, so M0-5 and M0-6 come first; it does not need the server to be public. M0-6 must be in place before any real punches are stored on the server, by push or by import.
 
 If push is not live by 28 December, nothing is lost: import all of December by CSV (M2-7), repeating the import after 31 December so the last days are included, run D-1 on it, and switch the terminal to live push in January. January punches stay on the terminal until then, and the monthly safety copy covers its limited memory.
 
@@ -35,13 +35,13 @@ M1-1 built `core.Company` before this was decided, so add the field now: `counti
 
 ### D-1 Check December detection with the factory
 Labels: data, needs-input
-Run the detection core on December's real punches and check the result with the factory before January. Pick one week and 10-15 people across all shifts (morning, afternoon, night, day group, at least one person who changed shift). Show their detected shifts (start, end, type, hours, flags) with a management command that runs the detection core on the imported punches and exports a table for the chosen week and people (no screen; the export stays outside the repo), and go through them with Mario's father or a shift leader.
+Run the detection core on December's real punches and check the result with the factory in the first week of January (by 8 January). Pick one week and 10-15 people across all shifts (morning, afternoon, night, day group, at least one person who changed shift). Show their detected shifts (start, end, type, hours, flags) with a management command that runs the detection core on the imported punches and exports a table for the chosen week and people (no screen; the export stays outside the repo), and go through them with Mario's father or a shift leader.
 
 **Acceptance criteria**
 - Every person-day checked is marked correct or wrong, with the real answer for wrong ones
 - Each mismatch becomes a detection rule fix or a new synthetic scenario in M3-1
 - Findings added to `docs/attendance-findings.md` without names or real punches
-- Decision recorded: is detection good enough to rely on for January, or what must change first
+- Decision recorded by 8 January: is detection good enough to rely on for January, or what must change first
 - The export and the marked-up sheet stay outside the repo; they hold real names and punches
 
 Depends on D-2, M1-4, M2-4, M2-7 and M3-2.
