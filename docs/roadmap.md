@@ -5,12 +5,12 @@ Source of truth for the GitHub milestones and issues (created from this file). T
 Labels: `backend`, `frontend`, `infra`, `data`, `needs-input` (waiting on the factory or the accountant).
 
 ## December dry run
-Goal: test the full capture path on real punches before counting starts on 1 January, so January cannot be lost. Due 31 December.
+Goal: test the full capture path on real punches before counting starts on 1 January, so January cannot be lost. Due 8 January: the capture path must be live by 28 December, and the December check (M3-2, D-1) finishes in the first week of January, before the first January data is relied on.
 Done when: every scan since the switch-over is in the app, December is imported, and the factory has confirmed detected shifts for 10-15 people over one week (or every mismatch has a fix or a test case).
 
 This milestone borrows tickets from the milestones below; on GitHub they sit in this milestone, and their titles keep their original numbers:
-- By 28 December: M0-5 production server, M0-6 backups and monitoring, M1-4 employees, M2-1 device, M2-2 real payload, M2-3 ingest endpoint, M2-4 employee matching, M2-8 terminal pushing live
-- Last week of December into early January: M2-7 import December, M3-1 synthetic fixtures, M3-2 detection core, D-1 below
+- By 28 December: M0-5 production server, M0-6 backups and monitoring, M1-4 employees, M2-1 device, M2-2 real payload, M2-3 ingest endpoint, M2-4 employee matching, M2-7 import December, M2-8 terminal pushing live
+- By 8 January: M3-1 synthetic fixtures, M3-2 detection core, D-1 below
 - Can wait for January: M2-5 VPN and M2-6 nightly backfill, because push plus the import covers the gap
 
 ### D-1 Check December detection with the factory
@@ -198,6 +198,8 @@ Counting starts on 1 January 2027; the dry run needs December first. Management 
 
 **Acceptance criteria**
 - Start date is a parameter: 1 December for the dry run, 1 January for real counting
+- For the dry run, use the CSV route (`tools/check_hikvision.py` run at the factory): pulling over ISAPI from the server needs the VPN (M2-5), which comes in January
+- December punches are kept, marked as test data, and never counted: timesheets and pay count only from a company setting "counting starts on" (1 January 2027)
 - Import is idempotent and marks events as `manual_import`
 - Imported punches match a count taken on the terminal for the same period
 - Until the backfill job runs, export a monthly safety copy with `tools/check_hikvision.py` (kept outside the repo) so the terminal's limited event memory cannot lose January
