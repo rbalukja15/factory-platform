@@ -52,7 +52,15 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: ${{ steps.sha.outputs.sha }}
+          # All branches, to check below that this commit is on main.
+          fetch-depth: 0
           persist-credentials: false
+      - name: Only commits that are on main
+        env:
+          SHA: ${{ steps.sha.outputs.sha }}
+        run: |
+          git merge-base --is-ancestor "$SHA" origin/main \
+            || { echo "::error::$SHA is not on main; only merged commits are deployed"; exit 1; }
       - name: Log in to GHCR
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}

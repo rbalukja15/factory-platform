@@ -36,10 +36,10 @@ Run the **Deploy** workflow by hand (Actions → Deploy → Run workflow), appro
 - `/api/health` is only for the uptime checker's IPs (`HEALTH_ALLOWED_IPS`); the deploy job checks it from inside the server.
 
 ## Every update
-Merge to `main` → CI → **Deploy** starts → approve it in the Actions tab (GitHub emails the reviewers) → the server is updated. The log ends with `deployed <sha>`; if the new commit does not answer in 3 minutes the job fails and prints the command to go back.
+Merge to `main` → CI → **Deploy** starts → approve it in the Actions tab (GitHub emails the reviewers) → the server is updated. The log ends with `deployed <sha>`; if the new commit does not answer in 3 minutes, or a service (web, worker, beat, caddy, db, redis) is not running, the job fails, `infra/.env` names the previous version again, and the log prints the command to run it. The running containers are left as they are for you to look at. Images unused for 30 days are removed from the server after each good deploy.
 
 ## Rolling back
-Run the **Deploy** workflow with the `sha` of the earlier commit (its images are kept in GHCR, so nothing is rebuilt), or on the server: `cd /srv/factory/infra && ./deploy/deploy.sh <full sha> ghcr.io/<owner>`. A migration is not undone by this: roll back only across releases whose migrations are compatible (add first, remove in a later release; see `infra/README.md`). If a migration was the problem, restore from a backup instead (`docs/operations.md`).
+Run the **Deploy** workflow with the `sha` of the earlier commit (it must be on `main`) (its images are kept in GHCR, so nothing is rebuilt), or on the server: `cd /srv/factory/infra && ./deploy/deploy.sh <full sha> ghcr.io/<owner>`. A migration is not undone by this: roll back only across releases whose migrations are compatible (add first, remove in a later release; see `infra/README.md`). If a migration was the problem, restore from a backup instead (`docs/operations.md`).
 
 ## Good to know
 - The server keeps no copy of the repository. Each deploy copies that commit's `infra/` folder (never `infra/.env`) to `/srv/factory/infra`.

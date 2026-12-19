@@ -18,6 +18,12 @@ printf 'DOMAIN=app.example.com\nBACKEND_IMAGE=%s/factory-backend:%s\nPOSTGRES_PA
 cat >"$work/bin/docker" <<STUB
 #!/usr/bin/env bash
 echo "docker \$*" >>"$work/calls"
+if [ "\$1 \$2" = "compose ps" ] && [ "\$3" = "--format" ]; then
+  for svc in api web worker beat caddy db redis; do
+    state=running; [ "\$svc" = "\${STUB_DOWN:-}" ] && state=restarting
+    echo "\$svc \$state"
+  done
+fi
 if [ "\$1 \$2" = "compose exec" ]; then
   [ -n "\${STUB_HEALTH_FAIL:-}" ] && exit 1
   echo '{"status":"ok","sha":"'\${STUB_SHA:-0123456}'","database":"ok"}'
@@ -46,11 +52,29 @@ check "history records the deploy" grep -q "$sha" "$work/infra/.deploy-history"
 (cd "$work/infra" && STUB_SHA=ffffff ./deploy/deploy.sh "$old" "$prefix") >"$work/out" 2>&1
 status=$?
 check "a wrong commit in /api/health fails the deploy" test "$status" -ne 0
-check "and names the way back" grep -q "to go back: ./deploy/deploy.sh $sha" "$work/out"
+check "and names the way back" grep -q "to run it: ./deploy/deploy.sh $sha" "$work/out"
 
 STUB_HEALTH_FAIL=1 deploy "$sha" "$prefix" >"$work/out" 2>&1
 status=$?
 check "an app that never answers fails the deploy" test "$status" -ne 0
+
+# A failed deploy puts the previous image names back in .env.
+printf 'BACKEND_IMAGE=%s/factory-backend:%s\nWEB_IMAGE=%s/factory-web:%s\nGIT_SHA=89abcde\n' "$prefix" "$old" "$prefix" "$old" >"$work/infra/.env"
+STUB_HEALTH_FAIL=1 deploy "$sha" "$prefix" >"$work/out" 2>&1
+check "a failed deploy restores the previous backend image" grep -qx "BACKEND_IMAGE=$prefix/factory-backend:$old" "$work/infra/.env"
+check "and the previous web image" grep -qx "WEB_IMAGE=$prefix/factory-web:$old" "$work/infra/.env"
+check "and the previous GIT_SHA" grep -qx "GIT_SHA=89abcde" "$work/infra/.env"
+check "and says how to run it" grep -q "deploy.sh $old" "$work/out"
+
+# The web service down means the deploy failed, even though the api answers.
+STUB_DOWN=web deploy "$sha" "$prefix" >"$work/out" 2>&1
+status=$?
+check "a web service that is not running fails the deploy" test "$status" -ne 0
+
+# After a good deploy old images are pruned.
+: >"$work/calls"
+deploy "$sha" "$prefix" >/dev/null 2>&1
+check "unused old images are pruned" grep -q "image prune" "$work/calls"
 
 # bootstrap.sh: arguments and a dry run (it changes nothing).
 check "bootstrap needs a public key" bash -c "! BOOTSTRAP_DRY_RUN=1 '$here/bootstrap.sh'"
