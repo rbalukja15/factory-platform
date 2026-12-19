@@ -5,10 +5,11 @@ Shifts, tolerances and the shift length limits are the factory's answers (roadma
 (after 8 hours a day), premiums and tax rates are not stored here: they belong to the
 pay rules later. Safe to run again: anything that already exists, edited or not, is
 left as it is, except that a shift the factory no longer uses (RETIRED_CODES) is
-switched off, never deleted. A holiday whose date was
+switched off, never deleted. So a retired code cannot be switched on again in
+Settings while this command is still run; use a new code for a new shift. A holiday whose date was
 corrected here is added on the new date; the old row stays until edited in Settings.
-Each row added is written
-to the audit log by the caller named in `actor`.
+Each row added or
+switched off is written to the audit log by the caller named in `actor`.
 """
 
 import datetime

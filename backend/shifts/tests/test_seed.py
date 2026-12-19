@@ -114,9 +114,21 @@ def test_the_old_d_shift_is_switched_off_but_kept(company_a):
         effective_from=datetime.date(2026, 1, 1),
     )
 
+    later = ShiftTemplate.objects.create(
+        company=company_a,
+        code="D",
+        name_sq="Ditë",
+        start_time=datetime.time(8),
+        end_time=datetime.time(16),
+        paid_minutes=480,
+        effective_from=datetime.date(2026, 6, 1),
+    )
+
     run(str(company_a.pk), "--year", "2027")
 
     old.refresh_from_db()
+    later.refresh_from_db()
+    assert later.is_active is False
     assert old.is_active is False
     assert old.paid_minutes == 510
     assert AuditLog.objects.filter(
