@@ -91,8 +91,13 @@ def test_rows_from_an_earlier_seed_are_left_as_they_are(company_a):
         effective_from=datetime.date(2026, 1, 1),
     )
     DetectionSettings.objects.create(company=company_a, effective_from=datetime.date(2026, 1, 1))
+    Holiday.objects.create(company=company_a, date=datetime.date(2027, 3, 10), name="Fitër Bajrami")
 
     run(str(company_a.pk), "--year", "2027")
+
+    # A corrected date is added next to the old row, which is for the admin to edit.
+    eid = set(Holiday.objects.filter(name="Fitër Bajrami").values_list("date", flat=True))
+    assert eid == {datetime.date(2027, 3, 9), datetime.date(2027, 3, 10)}
 
     assert ShiftTemplate.objects.get(code="D").paid_minutes == 510
     assert DetectionSettings.objects.get().start_tolerance_before_minutes == 30
