@@ -53,7 +53,7 @@ class DeviceViewSet(CompanyScopedMixin, mixins.ListModelMixin, viewsets.GenericV
 
     def get_queryset(self):
         # "Today" is the company's local day, like every other day boundary (spec section 2).
-        company = self.request.user.company  # type: ignore[attr-defined]
+        company = self.request.user.company
         now = timezone.now().astimezone(company.tz)
         start = now.replace(hour=0, minute=0, second=0, microsecond=0)
         return (

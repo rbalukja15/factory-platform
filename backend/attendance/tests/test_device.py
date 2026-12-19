@@ -91,6 +91,7 @@ class TestAdmin:
     def test_the_audit_log_never_holds_the_token_hash(self, admin_client, company_a) -> None:
         self.add(admin_client, company_a)
         entry = AuditLog.objects.get()
+        assert entry.after is not None
         assert "token_hash" not in entry.after
         assert entry.reason == "New terminal"
 
