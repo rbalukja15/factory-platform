@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Tests for deploy.sh and bootstrap.sh with a stand-in `docker`. No server needed.
+set -uo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+fails=0
+check() { local what="$1"; shift; if "$@" >/dev/null 2>&1; then echo "ok   $what"; else echo "FAIL $what"; fails=$((fails + 1)); fi; }
+
+sha="0123456789abcdef0123456789abcdef01234567"
+old="89abcdef0123456789abcdef0123456789abcdef"
+prefix="ghcr.io/owner"
+
+# A copy of infra/ to work in, with a stand-in docker that logs what it is asked and answers health.
+mkdir -p "$work/infra/deploy" "$work/bin"
+cp "$here/deploy.sh" "$work/infra/deploy/"
+printf 'DOMAIN=app.example.com\nBACKEND_IMAGE=%s/factory-backend:%s\nPOSTGRES_PASSWORD=a$b&c=d\n' "$prefix" "$old" >"$work/infra/.env"
+cat >"$work/bin/docker" <<STUB
+#!/usr/bin/env bash
+echo "docker \$*" >>"$work/calls"
+if [ "\$1 \$2" = "compose exec" ]; then
+  [ -n "\${STUB_HEALTH_FAIL:-}" ] && exit 1
+  echo '{"status":"ok","sha":"'\${STUB_SHA:-0123456}'","database":"ok"}'
+fi
+STUB
+chmod +x "$work/bin/docker"
+export PATH="$work/bin:$PATH" DEPLOY_HEALTH_TIMEOUT=5
+sleep() { :; }   # the loop waits in 5-second steps; do not
+export -f sleep
+deploy() { (cd "$work/infra" && ./deploy/deploy.sh "$@"); }
+
+check "a short or odd sha is refused" bash -c "! '$here/deploy.sh' abc $prefix"
+check "an upper-case prefix is refused" bash -c "! '$here/deploy.sh' $sha 'GHCR.io/Owner'"
+
+deploy "$sha" "$prefix" >"$work/out" 2>&1
+check "a good deploy succeeds" test "$?" -eq 0
+check "backend image points at the sha" grep -qx "BACKEND_IMAGE=$prefix/factory-backend:$sha" "$work/infra/.env"
+check "web image points at the sha" grep -qx "WEB_IMAGE=$prefix/factory-web:$sha" "$work/infra/.env"
+check "GIT_SHA is the short sha" grep -qx "GIT_SHA=0123456" "$work/infra/.env"
+check "other .env lines are untouched, special characters included" grep -qxF 'POSTGRES_PASSWORD=a$b&c=d' "$work/infra/.env"
+check "DOMAIN is kept" grep -qx "DOMAIN=app.example.com" "$work/infra/.env"
+check "pull comes before up" bash -c "grep -n 'compose pull' '$work/calls' | head -1 | cut -d: -f1 | xargs -I{} test {} -lt \$(grep -n 'compose up' '$work/calls' | head -1 | cut -d: -f1)"
+check "history records the deploy" grep -q "$sha" "$work/infra/.deploy-history"
+
+# A health answer for another commit is a failed deploy, and says how to go back.
+(cd "$work/infra" && STUB_SHA=ffffff ./deploy/deploy.sh "$old" "$prefix") >"$work/out" 2>&1
+status=$?
+check "a wrong commit in /api/health fails the deploy" test "$status" -ne 0
+check "and names the way back" grep -q "to go back: ./deploy/deploy.sh $sha" "$work/out"
+
+STUB_HEALTH_FAIL=1 deploy "$sha" "$prefix" >"$work/out" 2>&1
+status=$?
+check "an app that never answers fails the deploy" test "$status" -ne 0
+
+# bootstrap.sh: arguments and a dry run (it changes nothing).
+check "bootstrap needs a public key" bash -c "! BOOTSTRAP_DRY_RUN=1 '$here/bootstrap.sh'"
+check "bootstrap refuses a private-looking argument" bash -c "! BOOTSTRAP_DRY_RUN=1 '$here/bootstrap.sh' 'password123'"
+out="$(BOOTSTRAP_DRY_RUN=1 "$here/bootstrap.sh" 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIexample me@laptop' 2>&1)"
+check "a dry run opens only SSH, HTTP and HTTPS" bash -c "[ \$(grep -c '^+ ufw allow' <<<\"\$1\") = 4 ] && ! grep -q 'allow 5432\\|allow 6379\\|allow 8000' <<<\"\$1\"" _ "$out"
+check "a dry run switches off password login" grep -q "no passwords" <<<"$out"
+
+[ "$fails" -eq 0 ] && echo "all passed" || { echo "$fails failed"; exit 1; }
